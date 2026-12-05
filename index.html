@@ -126,6 +126,21 @@ table.plan th,table.plan td{padding:8px 10px;border-bottom:1px solid var(--line,
 .grade .ivl{font-size:13px;color:var(--mute)}
 .grade .g0{border-color:var(--bad)}.grade .g1{border-color:var(--mute)}.grade .g2{border-color:var(--ok)}.grade .g3{border-color:var(--blue)}
 @media(max-width:420px){.grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
+[hidden]{display:none!important}
+/* mobil: økten legger seg over hele skjermen */
+.fbar{display:none}
+@media(max-width:999px){
+  body.focus{overflow:hidden}
+  body.focus #stage{position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(env(safe-area-inset-bottom) + 20px);animation:fin .18s ease-out}
+  body.focus .fbar{display:flex;position:sticky;top:0;z-index:2;align-items:center;justify-content:space-between;gap:12px;margin:0 -16px 12px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+  body.focus .fbar button{min-height:40px;padding:0 12px;border-radius:99px}
+  body.focus #stage .card{min-height:calc(100dvh - 110px);border:0;box-shadow:none;padding:4px 2px 8px;border-radius:0}
+  body.focus #stage .card .q{font-size:clamp(22px,6vw,28px)}
+  body.focus #stage .card .grade{margin-top:auto}
+  body.focus #stage .card .foot{margin-top:0}
+  body.focus #stage .empty{border:0;min-height:calc(100dvh - 120px);display:flex;flex-direction:column;justify-content:center}
+  @keyframes fin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+}
 /* mobil: bare kort og eksamenstrening, resten bak «Mer» */
 .mobile-only{display:none}
 @media(max-width:760px){
@@ -1177,6 +1192,17 @@ $('#setExam').onchange = saveSettings; $('#setNew').onchange = saveSettings;
 
 /* ---------- Øv ---------- */
 let session = null;
+/* mobil: økten som eget lag over skjermen; tilbake-knappen på telefonen lukker den */
+const fbar = done => `<div class="fbar"><button id="fClose" aria-label="Avslutt økten">✕ ${done ? 'Lukk' : 'Avslutt'}</button><span class="small muted">${done ? 'Økten er ferdig' : session ? `${session.done} svart · ${session.queue.length} igjen` : ''}</span></div>`;
+function openFocus() { if (document.body.classList.contains('focus')) return; document.body.classList.add('focus'); try { history.pushState({ focus: 1 }, ''); } catch (e) {} $('#stage').scrollTop = 0; }
+function closeFocus(fromBack = false) {
+  if (!document.body.classList.contains('focus')) return;
+  document.body.classList.remove('focus'); session = null; renderStats(); renderStage();
+  if (!fromBack && history.state?.focus) try { history.back(); } catch (e) {}
+}
+function bindFbar() { const b = $("#fClose"); if (b) b.onclick = () => closeFocus(); if (document.body.classList.contains("focus")) $("#stage").scrollTop = 0; }
+addEventListener('popstate', () => closeFocus(true));
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('focus')) closeFocus(); });
 const inEmne = x => { const e = $('#ovEmne').value, g = $('#ovGruppe').value, s = srcById(x.sid); return (!e || s.emne === e) && (!g || groupOf(s) === g); };
 function fillOvGroups() { const sel = $('#ovGruppe'), v = sel.value, gs = groups($('#ovEmne').value); sel.innerHTML = '<option value="">Alle grupper</option>' + gs.map(g => `<option>${esc(g)}</option>`).join(''); sel.value = gs.includes(v) ? v : ''; }
 const newToday = () => allCards().filter(x => x.c.firstDay === today()).length;
@@ -1207,7 +1233,7 @@ $('#start').onclick = () => {
   const pool = new Map([...q.learn, ...queue].map(x => [x.c.id, x]));
   session = { queue, pool, done: 0, again: 0, cur: null, gapAt: new Map(), last: null, mode };
   renderStage();
-  if (innerWidth < 1000) $('#stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); // på mobil: rett til kortet
+  if (innerWidth < 1000) openFocus(); // på mobil: kortene dekker hele skjermen
 };
 function nextCard() { // kort du øver på kommer tilbake etter et antall andre kort, ikke etter minutter
   const now = Date.now(), at = x => session.gapAt.has(x.c.id) ? session.gapAt.get(x.c.id) : (x.c.due <= now ? -1 : Infinity);
@@ -1238,14 +1264,14 @@ function renderStage() {
     el.innerHTML = `<div class="empty"><h2 style="color:var(--ink);font-size:24px;margin-bottom:8px">${session.done ? 'Ferdig for nå' : 'Ingen kort å øve på nå'}</h2>
       ${session.done ? `<p>${session.done} svar, ${session.again} ganger «Igjen».</p>` : ''}
       ${later ? `<p>Kort du lærer kommer tilbake om ${fmtDelay(later.c.due - Date.now())}.</p>` : next ? `<p>Neste repetisjon om ${fmtDelay(next.c.due - Date.now())}. Velg «Øv ekstra» for å øve likevel.</p>` : ''}</div>`;
-    session = null; renderStats(); return;
+    session = null; renderStats(); el.insertAdjacentHTML('afterbegin', fbar(true)); bindFbar(); return;
   }
   const { sid, c } = cur, s = srcById(sid);
   const back = c.unchecked
     ? `<div class="quote" style="border-color:var(--bad);background:var(--bad-soft)">Ikke fra kilden. Kontroller mot pensum, og slett kortet hvis det er feil.<cite>Tema fra: ${esc(s.title)}</cite></div>`
     : `<div class="quote">«${esc(c.quote)}»<cite>${esc(s.title)}${s.ref ? ', ' + esc(s.ref) : ''}</cite></div>`;
   const btns = [0, 1, 2, 3].map(g => { const n = schedule(c, g); return `<button class="g${g}" data-g="${g}"><b>${['Igjen', 'Vanskelig', 'Bra', 'Lett'][g]}</b><span class="ivl">${n.gap ? `etter ${n.gap} kort` : fmtDelay(n.due - Date.now())}</span></button>`; }).join('');
-  el.innerHTML = `<article class="card">
+  el.innerHTML = `${fbar(false)}<article class="card">
     <div class="meta"><span class="chip">${esc(s.emne)}</span><span class="chip">${c.type === 'mc' ? 'Flervalg' : 'Spørsmålskort'}</span>${wChip(c)}${stateLabel(c).replace(/<span class="muted">.*$/, '')}${c.unchecked ? '<span class="chip" style="color:var(--bad)">Ikke fra kilden</span>' : ''}</div>
     <div class="q">${esc(c.q)}</div>
     ${c.type === 'mc'
@@ -1254,6 +1280,7 @@ function renderStage() {
     <div class="grade" id="grade" hidden>${btns}</div>
     <div class="foot"><button class="link bad" id="del">Slett kortet</button><span class="small muted" id="left">${session.queue.length} igjen i køen</span></div>
   </article>`;
+  bindFbar();
   $('#del').onclick = e => {
     const b = e.currentTarget;
     if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Trykk igjen for å slette'; return; }

@@ -1,0 +1,15 @@
+// Cloudflare: samme repo gir både appen (statiske filer) og synk-tjenesten (/api/*).
+{
+  "name": "ovebanken-sync",
+  "main": "worker/worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/list", "/get", "/put"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "ovebanken-sync", "database_id": "d68e4597-b9fe-4f64-b891-36bfeeeeb062" }
+  ],
+  "observability": { "enabled": true }
+}

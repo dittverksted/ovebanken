@@ -2178,7 +2178,7 @@ function renderXfer() {
   const kode = IS_CLAUDE ? koblingKode() : '';
   const synkHtml = IS_CLAUDE
     ? `<p class="small" id="synkLine" style="margin:8px 0 4px"></p>${S.synk?.db ? `<div class="actions" style="margin:0 0 8px"><button id="synkNow">Synk nå</button>${kode ? '<button id="synkCopy">Kopier koblingskode</button>' : ''}</div>${kode ? `<p class="small muted" style="margin:0 0 8px">Første gang på mobilen: åpne <a href="${MOBILE_URL}#kobling=${kode}" target="_blank" rel="noopener">koblingslenken</a>, eller lim inn koblingskoden i mobilappen.</p>` : ''}` : ''}<details class="small" style="margin-top:6px"><summary>Overføring med fil</summary>`
-    : `<p class="small" id="synkLine" style="margin:8px 0 4px"></p>${koblingOf() ? '<div class="actions" style="margin:0 0 8px"><button class="pri" id="synkNow">Synk nå</button></div>' : `<div style="display:flex;gap:8px;margin:6px 0"><input id="synkCode" placeholder="Lim inn koblingskoden fra Claude" style="flex:1"><button id="synkSet">Koble til</button></div>`}<details class="small" style="margin-top:6px"><summary>Overføring med fil</summary>`;
+    : `<p class="small" id="synkLine" style="margin:8px 0 4px"></p>${koblingOf() ? '<div class="actions" style="margin:0 0 8px"><button class="pri" id="synkNow">Synk nå</button><button id="synkEdit">Endre koblingskode</button></div>' : ''}<div id="synkCodeRow" style="display:${koblingOf() ? 'none' : 'flex'};gap:8px;margin:6px 0"><input id="synkCode" placeholder="Lim inn koblingskoden fra Claude" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button id="synkSet">Koble til</button></div><details class="small" style="margin-top:6px"><summary>Overføring med fil</summary>`;
   box.innerHTML = synkHtml + (IS_CLAUDE ? `
     <p class="small" style="margin:8px 0">Øv på mobilen i en egen app, også uten nett: <a href="${MOBILE_URL}" target="_blank" rel="noopener">${MOBILE_URL.replace('https://', '')}</a>. Kortene flyttes med en fil, og fremgangen hentes tilbake på samme måte.</p>
     <div class="actions" style="margin:0"><button id="xOut">Last ned fil til mobilappen</button><label class="btnlike" for="xIn">Les inn fremgang fra mobilen</label><input id="xIn" type="file" accept=".json,application/json" hidden></div>
@@ -2189,6 +2189,7 @@ function renderXfer() {
   renderSynk();
   $('#synkNow') && ($('#synkNow').onclick = () => synk(true));
   $('#synkCopy') && ($('#synkCopy').onclick = async () => { try { await navigator.clipboard.writeText(kode); $('#synkLine').textContent = 'Koblingskoden er kopiert. Lim den inn i mobilappen.'; } catch (e) { $('#synkLine').textContent = 'Kunne ikke kopiere. Bruk koblingslenken i stedet.'; } });
+  $('#synkEdit') && ($('#synkEdit').onclick = () => { const r = $('#synkCodeRow'); r.style.display = r.style.display === 'none' ? 'flex' : 'none'; if (r.style.display === 'flex') $('#synkCode').focus(); });
   $('#synkSet') && ($('#synkSet').onclick = () => { try { lesKoblingskode($('#synkCode').value); renderXfer(); synk(true); } catch (e) { $('#synkLine').textContent = e?.message || 'Koblingskoden er ikke gyldig.'; $('#synkLine').style.color = 'var(--bad)'; } });
   $('#xfer summary').textContent = IS_CLAUDE ? 'Mobilappen' : 'Synk med Claude';
   const info = $('#xInfo');
@@ -2315,6 +2316,7 @@ function renderSynk(busyText) {
   if (busyText || synkBusy) { el.textContent = busyText || 'Synkroniserer…'; el.style.color = ''; return; }
   el.textContent = synkState.ok === null ? 'Automatisk synk er på.' : synkState.ok ? `Synket ${fmtTime(synkState.t)}: ${synkState.msg}.` : synkState.msg;
   el.style.color = synkState.ok === false && !/Ingen nett/.test(synkState.msg) ? 'var(--bad)' : '';
+  if (!IS_CLAUDE && synkState.ok === false && /Nøkkelen|koblingskoden/i.test(synkState.msg) && $('#synkCodeRow')) $('#synkCodeRow').style.display = 'flex';
 }
 function hookSynk() { // send endringer automatisk litt etter at de er gjort
   for (const m of ['saveCards', 'saveTasks', 'saveSource']) { const orig = store[m].bind(store); store[m] = (...a) => { const r = orig(...a); if (synkOn()) schedSynk(IS_CLAUDE ? 15000 : 5000); return r; }; }

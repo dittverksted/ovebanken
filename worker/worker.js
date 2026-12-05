@@ -1,12 +1,16 @@
 // Øvebanken synk (/api/*): lar mobilappen lese det Claude-versjonen har lagt i D1-databasen,
-// og lagre fremgangen sin der. Krever bindingen DB (D1) og hemmeligheten SECRET.
+// og lagre fremgangen sin der. Krever bindingen DB (D1). Nøkkelen ligger i tabellen cfg (eller som SECRET).
 export default {
   async fetch(req, env) {
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '86400' };
     const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     if (!/^\/(api\/)?(list|get|put)$/.test(new URL(req.url).pathname)) return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Ikke funnet', { status: 404 });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
-    if (!env.SECRET || req.headers.get('Authorization') !== 'Bearer ' + env.SECRET) return json({ error: 'ikke tilgang' }, 401);
+    // Nøkkelen ligger i databasen (cfg.key); SECRET i Cloudflare-innstillingene godtas også.
+    const auth = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/, '').trim();
+    let ok = !!auth && !!env.SECRET && auth === String(env.SECRET).trim();
+    if (!ok && auth && env.DB) { try { const r = await env.DB.prepare("SELECT v FROM cfg WHERE k = 'key'").first(); ok = !!r && auth === String(r.v).trim(); } catch (e) {} }
+    if (!ok) return json({ error: 'ikke tilgang' }, 401);
     const url = new URL(req.url);
     const path = url.pathname.replace(/^\/api(?=\/)/, '');
     try {

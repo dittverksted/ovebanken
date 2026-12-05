@@ -1,0 +1,2274 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Øvebanken</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Øvebanken">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rolig, klinisk, for lesing sent på kvelden.
+   IDEA: en kortkartotek-boks – kilder er skuffer, spørsmål er kort med sitatet på baksiden.
+   PICTURE: øvekortet selv, stort, med kildesitatet som en tydelig "stempel"-blokk.
+   COLOUR and TYPE: hvitt papir, blekkblå dominant, korall kun for "rapporter/feil". Space Grotesk + Atkinson Hyperlegible.
+   LAYOUT: én kolonne opptil 820px, faner øverst, kortet fyller første skjerm. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12141a);--ink:light-dark(#17191f,#eceef3);--mute:light-dark(#5b6170,#a2a8b6);--line:light-dark(#dfe2e8,#2b2f3a);--panel:light-dark(#f3f5f9,#1a1d25);--blue:light-dark(#1f3fd1,#8ea2ff);--blue-soft:light-dark(#e8ecff,#20264a);--ok:light-dark(#11734b,#5fd39c);--ok-soft:light-dark(#e2f5ec,#173a2b);--bad:light-dark(#c8372d,#ff8a80);--bad-soft:light-dark(#fdeceb,#3d1d1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0b0f24);font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+.wrap{max-width:1480px;margin:0 auto;padding:0 clamp(16px,3vw,48px)}
+/* bred skjerm: kontroller i en smal kolonne til venstre, arbeidsflaten fyller resten */
+.split{display:grid;gap:28px}
+main.wrap{padding-top:28px;padding-bottom:64px}
+nav button{white-space:nowrap;flex:none}
+nav{scrollbar-width:none}
+@media(min-width:1000px){
+  header .wrap{display:grid;grid-template-columns:auto 1fr auto;align-items:end;column-gap:40px}
+  header .top{display:contents}
+  header .top h1{grid-column:1;grid-row:1;padding:18px 0 12px}
+  header .top>span{grid-column:3;grid-row:1;align-self:center;padding:10px 0}
+  header nav{grid-column:2;grid-row:1}
+}
+@media(min-width:1000px){
+  .split{grid-template-columns:minmax(300px,340px) minmax(0,1fr);gap:clamp(32px,3.5vw,56px);align-items:start}
+  .split.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .split.wide-side{grid-template-columns:minmax(360px,420px) minmax(0,1fr)}
+  .split>.side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding-right:6px;scrollbar-width:thin}
+  .split.even>.side{position:static;max-height:none;overflow:visible}
+  .side .bar{grid-template-columns:1fr}
+  .side .row2{grid-template-columns:1fr}
+  .side .stats{flex-direction:column;gap:2px}
+  .side .stats span{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+  .side .stats b{order:2}
+  .mainc .card{min-height:min(560px,70vh)}
+}
+.mainc>.ph{border:1px dashed var(--line);border-radius:16px;padding:48px 24px;text-align:center;color:var(--mute)}
+.mainc:has(> #ekWork:not(:empty))>.ph,.mainc:has(> #spOut:not(:empty))>.ph{display:none}
+.side h2{font-size:20px!important}
+.muted{color:var(--mute)}.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;padding:22px 0 10px}
+.top h1{font-size:30px}
+.brand{display:flex;align-items:center;gap:12px}.brand .logo{width:38px;height:38px;flex:none;border-radius:9px;box-shadow:0 4px 14px -6px rgba(26,50,176,.6)}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mute);font-weight:700}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--blue)}
+.count{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--panel);font-size:13px}
+</style>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1 class="brand"><svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f52f0"/><stop offset="1" stop-color="#1a32b0"/></linearGradient></defs><rect width="1024" height="1024" rx="224" fill="url(#lg)"/><rect x="250" y="300" width="460" height="560" rx="56" fill="#fff" opacity=".35" transform="rotate(-10 480 580)"/><rect x="314" y="232" width="460" height="560" rx="56" fill="#fff"/><rect x="378" y="320" width="230" height="30" rx="15" fill="#c9d3ff"/><rect x="378" y="380" width="330" height="30" rx="15" fill="#e3e8ff"/><path d="M430 590 L515 672 L680 490" fill="none" stroke="#1f3fd1" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/></svg>Øvebanken</h1>
+      <span style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center"><span id="store" class="small muted">Kobler til lagring…</span><button id="syncBtn" style="min-height:34px;padding:0 12px;font-size:14px" title="Hent det nyeste fra lagringen: kilder, kort, oppgaver og innstillinger">Synkroniser</button><button id="appBtn" hidden></button></span>
+    </div>
+    <nav role="tablist">
+      <button role="tab" data-tab="ov" aria-selected="true">Øv<span class="count" id="nDue">0</span></button>
+      <button role="tab" data-tab="eks" aria-selected="false">Eksamenstrening</button>
+      <button role="tab" data-tab="kilder" aria-selected="false">Kilder<span class="count" id="nSrc">0</span></button>
+      <button role="tab" data-tab="spor" aria-selected="false">Spør pensum</button>
+      <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
+      <button id="moreBtn" class="mobile-only" type="button" aria-pressed="false">Mer ›</button>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding:24px 0 64px}
+.view[hidden]{display:none}
+table.plan th,table.plan td{padding:8px 10px;border-bottom:1px solid var(--line,#ddd);vertical-align:top}
+.ai-btn{white-space:nowrap}
+.bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;align-items:end;margin-bottom:18px}
+.bar label{margin-top:0}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 16px;font-size:14px;color:var(--mute)}
+.stats b{color:var(--ink);font-size:16px}
+.card{border:1px solid var(--line);border-radius:16px;padding:clamp(20px,4vw,36px);min-height:340px;display:flex;flex-direction:column;gap:16px;background:var(--bg);box-shadow:0 1px 0 var(--line),0 12px 30px -18px light-dark(rgba(20,30,80,.35),rgba(0,0,0,.8))}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--panel);color:var(--mute)}
+.q{font-family:"Space Grotesk",system-ui,sans-serif;font-size:clamp(21px,3.2vw,28px);line-height:1.25;font-weight:600}
+.ans{font-size:18px}
+.quote{border-left:4px solid var(--blue);background:var(--blue-soft);padding:12px 16px;border-radius:0 10px 10px 0;font-size:15px}
+.quote cite{display:block;font-style:normal;font-size:13px;color:var(--mute);margin-top:6px}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;padding:12px 16px;height:auto}
+.opts button.right{background:var(--ok-soft);border-color:var(--ok)}
+.opts button.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.grade{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:auto}
+.grade button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:auto;min-height:56px;padding:8px 4px}
+.grade .ivl{font-size:13px;color:var(--mute)}
+.grade .g0{border-color:var(--bad)}.grade .g1{border-color:var(--mute)}.grade .g2{border-color:var(--ok)}.grade .g3{border-color:var(--blue)}
+@media(max-width:420px){.grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* mobil: bare kort og eksamenstrening, resten bak «Mer» */
+.mobile-only{display:none}
+@media(max-width:760px){
+  body:not(.allfn) nav [data-tab=kilder],body:not(.allfn) nav [data-tab=spor],body:not(.allfn) nav [data-tab=plan]{display:none}
+  .mobile-only{display:inline-flex}
+  #moreBtn{margin-left:auto;align-self:stretch;align-items:center;margin-top:0;margin-bottom:0;border:0;background:none;color:var(--mute);font-size:14px;padding:0 4px;min-height:44px}
+  body.allfn #moreBtn{color:var(--ink)}
+  body:not(.allfn) .ainote,body:not(.allfn) #ekProfil,body:not(.allfn) #appBtn,body:not(.allfn) #store{display:none!important}
+  body:not(.allfn) #v-ov .side details.settings:not(.xfer){display:none}
+  .top{flex-direction:row!important;align-items:center;justify-content:space-between}
+  .top h1{font-size:24px}.brand .logo{width:30px;height:30px;border-radius:7px}
+}
+.st{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px}
+.st-new{background:var(--blue-soft);color:var(--blue)}.st-learn{background:var(--bad-soft);color:var(--bad)}.st-rev{background:var(--panel);color:var(--ink)}.st-good{background:var(--ok-soft);color:var(--ok)}
+.c-new{color:var(--blue)}.c-learn{color:var(--bad)}.c-rev{color:var(--ok)}
+.settings{margin:-6px 0 16px}.settings summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px}
+.foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:auto}
+.link{border:0;background:none;padding:0 4px;color:var(--mute);text-decoration:underline;min-height:36px}
+.link.bad{color:var(--bad)}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:32px;text-align:center;color:var(--mute)}
+</style>
+<main class="wrap">
+<section class="view" id="v-ov" role="tabpanel">
+ <div class="split"><aside class="side">
+  <div class="bar">
+    <div><label for="ovEmne">Emne</label><select id="ovEmne"></select></div>
+    <div><label for="ovGruppe">Gruppe</label><select id="ovGruppe"></select></div>
+    <div><label for="ovMode">Hvilke kort</label><select id="ovMode"><option value="due">Dagens kort</option><option value="core">Øv ekstra: sentralt og eksamensstoff</option><option value="all">Øv ekstra: alle, blandet</option><option value="weak">Øv ekstra: svakeste først</option></select></div>
+    <button class="pri" id="start">Start økt</button>
+  </div>
+  <p class="stats" id="stats"></p>
+  <p class="small muted" id="wStatus" style="margin:-10px 0 14px" hidden></p>
+  <details class="settings xfer" id="xfer"><summary>Mobilappen</summary><div id="xferBody"></div></details>
+  <details class="settings"><summary>Innstillinger for repetisjon</summary>
+    <div class="row2">
+      <div><label for="setExam">Eksamensdato</label><input id="setExam" type="date"></div>
+      <div><label for="setNew">Nye kort per dag</label><input id="setNew" type="number" min="0" max="500" inputmode="numeric"></div>
+    </div>
+    <p class="note">Et nytt kort du kan («Bra»), kommer igjen i morgen, og «Lett» om noen dager. «Igjen» viser kortet på nytt etter 8 andre kort, og «Vanskelig» etter 12, så du rekker å se nye kort i mellomtiden. Intervallene vokser hver gang du kan kortet. Med eksamensdato satt blir ingen intervaller lengre enn tiden fram til eksamen, så alle kort kommer igjen før den. Tastatur: mellomrom viser svaret, 1–4 velger.</p>
+  </details>
+  <p class="note ainote" style="margin:-8px 0 16px">Øving bruker ikke Claude. Bare knapper merket <span class="ai">Claude</span> gjør det.</p>
+ </aside><div class="mainc">
+  <div id="stage"></div>
+ </div></div>
+</section>
+
+<style>
+.add{border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:28px}
+.add summary{cursor:pointer;font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:20px;min-height:32px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 12px}
+textarea{min-height:180px;resize:vertical}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.src{border-top:1px solid var(--line);padding:16px 0 16px 4px}
+.srcbar{margin:14px 0 8px}
+.combo{display:grid;gap:6px}
+.batch{margin:16px 0}
+.blist{display:grid;gap:10px;margin-top:12px;max-height:340px;overflow:auto}
+.bgrp{border:1px solid var(--line);border-radius:10px;padding:6px 12px 10px;margin:0}
+.bgrp legend{font-weight:700;padding:0 6px}
+.bsrc{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:16px;margin:6px 0 0;min-height:32px}
+.bgrp input[type=checkbox]{width:20px;min-height:20px;margin:0}
+#bLog li{justify-content:flex-start}
+.hint{margin:0;font-size:14px;color:var(--ink);background:var(--blue-soft);border-radius:8px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.hint button{min-height:36px;padding:0 12px}
+.merge{background:var(--blue-soft);border-radius:12px;padding:14px 16px;margin:12px 0}
+.merge p{margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.emne{margin-top:18px}
+.emneh{font-size:15px;color:var(--mute);font-family:"Atkinson Hyperlegible",sans-serif;font-weight:700;margin:0 0 6px}
+.grp{border:1px solid var(--line);border-radius:12px;padding:0 14px;margin-bottom:10px}
+.grp>summary{cursor:pointer;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;min-height:52px;padding:12px 0}
+.grp .gname{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:18px}
+.grp[open]>summary{border-bottom:1px solid var(--line)}
+.grp .src:first-of-type{border-top:0}
+.src h3{font-size:19px}
+.src .actions{margin-top:10px}
+.panel{background:var(--panel);border-radius:12px;padding:16px;margin-top:12px}
+.clist{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}
+.clist li{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+.clist li.flag{border-color:var(--bad)}
+.status{margin:10px 0 0;font-size:15px}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.ai{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;margin-left:8px;border-radius:99px;background:var(--blue-soft);color:var(--blue);vertical-align:2px}
+button.pri .ai{background:light-dark(rgba(255,255,255,.22),rgba(0,0,0,.2));color:inherit}
+.btnlike{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin:0;border-radius:10px;border:1px solid var(--line);color:var(--ink);font-size:16px;cursor:pointer}
+body.noclaude [data-act=gen],body.noclaude .ai-btn,body.noclaude #ekGo,body.noclaude #ekFb,body.noclaude #syncBtn,body.noclaude nav [data-tab=spor],body.noclaude .ai,body.noclaude .ainote{display:none}
+.mcopt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;margin-top:6px}
+.mcopt input[type=radio]{width:22px;min-height:22px}
+</style>
+<style>
+.task{border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3.5vw,32px);display:grid;gap:14px}
+.task .case{white-space:pre-wrap;font-size:17px;background:var(--panel);border-radius:12px;padding:16px}
+.task ol{margin:0;padding-left:22px;display:grid;gap:6px;font-weight:700}
+.timer{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute)}
+.task textarea{min-height:260px}
+.tlist{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px}
+.tlist li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:10px 0}
+.pt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:12px 0;border-top:1px solid var(--line)}
+.badge{font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;white-space:nowrap;align-self:start}
+.b-ok{background:var(--ok-soft);color:var(--ok)}.b-half{background:var(--blue-soft);color:var(--blue)}.b-no{background:var(--bad-soft);color:var(--bad)}
+.pt .quote{grid-column:2;margin-top:4px}
+.pt input[type=checkbox]{width:22px;min-height:22px;margin:2px 0 0}
+</style>
+<section class="view" id="v-eks" role="tabpanel" hidden>
+ <div class="split"><aside class="side">
+  
+  <div class="bar">
+    <div><label for="ekEmne">Emne</label><select id="ekEmne"></select></div>
+    <div><label for="ekSrc">Kilde</label><select id="ekSrc"></select></div>
+    <div><label for="ekType">Oppgavetype</label><select id="ekType"><option value="case">Pasientcase</option><option value="kort">Kortsvarsoppgaver</option><option value="drofting">Drøfting</option><option value="eksamen">Prøveeksamen (3 deler, 4 timer)</option></select></div>
+    <button class="pri" id="ekGo">Lag oppgave<span class="ai">Claude</span></button>
+  </div>
+  <details class="settings" id="ekPick" hidden><summary>Velg kildene oppgaven skal bygge på</summary><div id="ekPickList" style="display:grid;gap:4px;margin-top:8px"></div></details>
+  <div class="actions" style="margin-top:-8px"><button id="ekStop" hidden>Stopp</button></div>
+  <p class="status" id="ekStatus" aria-live="polite"></p>
+  <details class="settings" id="ekProfil" hidden></details>
+  <details class="settings"><summary>Slik fungerer eksamenstreningen</summary><p class="note" style="margin:6px 0 0">Øv på å skrive svar slik du gjør på eksamen. Oppgaven og fasiten bygger bare på kildene du velger: én kilde, flere kilder eller hele emnet. «Prøveeksamen» lager en full eksamen i tre deler fra hele emnet, med 4 timers nedtelling. Har du lagt inn tidligere eksamener og sensorveiledninger i samme emne, brukes de som mal for hvordan oppgaven formuleres, til å velge temaer som går igjen, og til å gi tilbakemelding etter sensorveiledningenes regler. Sensorveiledningene kan også velges som kilde, og brukes som fagstoff i tilbakemeldingen.</p></details>
+  <h2 style="font-size:22px;margin-top:20px">Dine oppgaver</h2>
+  <ul class="tlist" id="ekList"></ul>
+ </aside><div class="mainc">
+  <div class="ph">Lag en ny oppgave, eller åpne en av oppgavene dine.</div>
+  <div id="ekWork"></div>
+ </div></div>
+</section>
+
+<section class="view" id="v-kilder" role="tabpanel" hidden>
+ <div class="split wide-side"><aside class="side">
+  <details class="add" id="addBox">
+    <summary>Legg inn ny kilde</summary>
+    <form id="addForm">
+      <div class="row2">
+        <div><label for="fTitle">Tittel</label><input id="fTitle" required placeholder="F.eks. kapittel 4, hjertesvikt"></div>
+        <div><label>Emne</label><div class="combo" id="fEmneC" data-name="Emne" data-ph="Skriv nytt emne, f.eks. BSY-321" data-new="+ Nytt emne…"></div></div>
+      </div>
+      <label>Gruppe</label><div class="combo" id="fGrpC" data-name="Gruppe" data-ph="Skriv ny gruppe, f.eks. Traume" data-new="+ Ny gruppe…" data-empty="Ingen gruppe"></div>
+      <p class="note">Gruppen «Tidligere eksamener» brukes bare som mal for hvordan eksamensoppgaver formuleres, ikke som fagstoff.</p>
+      <div class="row2">
+        <div><label for="fRef">Referanse (bok, sider)</label><input id="fRef" placeholder="Valgfritt"></div>
+        <div><label for="fLink">Lenke</label><input id="fLink" type="url" placeholder="https://… (valgfritt)"></div>
+      </div>
+      <label for="fTables">Tabeller og figurer i PDF <span class="ai">Claude</span></label>
+      <select id="fTables"><option value="auto">Les sider med tabeller eller figurer med Claude (anbefalt)</option><option value="alle">Les alle sider med Claude</option><option value="av">Ikke bruk Claude, bare ren tekst</option></select>
+      <label for="fFile">Filer: PDF, Word (.docx), PowerPoint (.pptx), tekst, nettside (.html), bilder <span class="ai">Claude</span>. Du kan velge flere.</label>
+      <input id="fFile" type="file" multiple accept=".pdf,.docx,.pptx,.txt,.md,.html,.htm,.png,.jpg,.jpeg,.webp,.gif,text/plain,application/pdf,image/*">
+      <label for="fText">Tekst</label>
+      <textarea id="fText" placeholder="Lim inn teksten her, eller velg filer over. Fra en nettside: merk teksten, kopier og lim inn."></textarea>
+      <p class="note" id="fInfo"></p>
+      <div class="actions"><button class="pri" type="submit">Lagre kilde</button></div>
+    </form>
+  </details>
+  <details class="add batch" id="batchBox">
+    <summary>Lag kort for flere kilder <span class="ai">Claude</span></summary>
+    <p class="note" style="margin-top:4px">Kryss av kildene, så lager Claude kort for én kilde om gangen. Kort du allerede har, tas med som «finnes fra før», så du ikke får dobbelt opp.</p>
+    <div class="row2">
+      <div><label for="bN">Spørsmål per kilde</label><select id="bN"><option>5</option><option selected>10</option><option>15</option><option>25</option></select></div>
+      <div><label for="bT">Type</label><select id="bT"><option value="mix">Blandet</option><option value="kort">Spørsmålskort</option><option value="mc">Flervalg</option></select></div>
+    </div>
+    <div class="actions"><button type="button" id="bEmpty">Velg kilder uten kort</button><button type="button" id="bNone">Fjern alle kryss</button></div>
+    <div id="batchList" class="blist"></div>
+    <div class="actions"><button class="pri" id="bGo">Lag kort</button><button id="bStop" hidden>Stopp</button></div>
+    <p class="status" id="bInfo" aria-live="polite"></p>
+    <ul class="tlist" id="bLog"></ul>
+  </details>
+  <div class="add" style="margin-top:28px">
+    <h2 style="font-size:20px;margin-bottom:6px">Sikkerhetskopi og eksport</h2>
+    <p class="note" style="margin-top:0">Ta med deg kortene ut av Claude: en sikkerhetskopi du kan lese inn igjen senere, eller en fil du importerer i Anki.</p>
+    <div class="actions">
+      <button id="expJson">Last ned sikkerhetskopi</button>
+      <button id="expAnki">Eksporter til Anki</button>
+      <button id="cpAnki">Kopier Anki-tekst</button>
+      <label class="btnlike" for="impJson">Les inn sikkerhetskopi</label>
+      <input id="impJson" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p class="status" id="expInfo" aria-live="polite"></p>
+  </div>
+ </aside><div class="mainc">
+  <h2 style="font-size:24px;margin-bottom:6px">Dine kilder</h2>
+  <p class="note">Alle spørsmål lages bare fra teksten i disse kildene. Et spørsmål uten et ordrett sitat fra kilden blir forkastet automatisk.</p>
+  <p class="note">Kildene og kortene dine er private. Bruker andre samme lenke, ser de bare sine egne.</p>
+  <div class="srcbar"><label for="srcSearch" class="sr">Søk i kilder</label><input id="srcSearch" type="search" placeholder="Søk etter tittel eller gruppe"></div>
+  <div id="srcList"></div>
+ </div></div>
+</section>
+
+<style>
+.answer{border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}
+.answer .ans{white-space:pre-wrap}
+.warn{background:var(--bad-soft);border-radius:10px;padding:12px 16px}
+</style>
+<section class="view" id="v-spor" role="tabpanel" hidden>
+ <div class="split"><aside class="side">
+  <div class="bar"><div><label for="spEmne">Søk i</label><select id="spEmne"></select></div></div>
+  <label for="spQ">Spørsmålet ditt</label>
+  <textarea id="spQ" style="min-height:140px" placeholder="F.eks. Hvilke tegn på væskeoverskudd skal sykepleieren observere?"></textarea>
+  <div class="actions"><button class="pri" id="spGo">Spør<span class="ai">Claude</span></button><button id="spStop" hidden>Stopp</button></div>
+  <p class="note">Claude skriver en kort oppsummering ut fra de mest relevante utdragene i kildene dine. Hver setning vises med sitatene som støtter den, og sitatene er sjekket ordrett mot kildene. Setninger uten sitat merkes.</p>
+ </aside><div class="mainc">
+  <div class="ph">Svaret med sitater fra kildene vises her.</div>
+  <div id="spOut"></div>
+ </div></div>
+</section>
+<section class="view" id="v-plan" role="tabpanel" hidden>
+  <div class="bar" style="max-width:340px"><div><label for="plEmne">Emne</label><select id="plEmne"></select></div></div>
+ <div class="split even"><div class="side">
+  <h2 style="font-size:22px">Dagsplan fram til eksamen</h2>
+  <div id="plDays"></div>
+ </div><div class="mainc">
+  <h2 style="font-size:22px">Dekning av listene under Introduksjon</h2>
+  <p class="note" style="margin-top:0">Hvert punkt fra listene dine (sykdommer, legemidler, undersøkelser og kliniske verktøy) er sjekket mot kortene og kildene dine. Treffet er et enkelt ordsøk, så les det som en pekepinn.</p>
+  <p class="status" id="plStatus" aria-live="polite"></p>
+  <div id="plCov"></div>
+ </div></div>
+</section>
+</main>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const DAY = 864e5, IVL = [0, 1, 2, 4, 8, 16, 32];
+const MAXCHARS = 110000; // holder hvert lagret dokument godt under grensen på 256 KB
+
+/* ---------- state ---------- */
+const S = { sources: [], cards: {}, tasks: {}, profiles: {}, settings: { examDate: '', newPerDay: 20 } };
+let sample = null, store = null, openPanel = null;
+
+/* ---------- text helpers: the quote check is the core safeguard ---------- */
+const norm = s => String(s || '').replace(/­/g, '').replace(/-\s*\n\s*/g, '').toLowerCase()
+  .replace(/[‘’‚′`´]/g, "'").replace(/[“”„«»]/g, '"').replace(/[‐‑‒–—―−]/g, '-').replace(/\s+/g, ' ').trim();
+const trimEdge = s => s.replace(/^[\s.…"'«»,;:-]+|[\s.…"'«»,;:-]+$/g, '');
+/* Sitatsjekk: samme ord i samme rekkefølge. Tegnsetting, punkttegn og mellomrom teller ikke,
+   fordi tekst fra lysbilder og PDF ofte har ekstra mellomrom og punkttegn (•, ➢). */
+const words = s => String(s || '').replace(/­/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const wordCache = new Map();
+function quoteFound(quote, text) {
+  let t = wordCache.get(text); if (!t) { t = ' ' + words(text) + ' '; if (wordCache.size > 50) wordCache.clear(); wordCache.set(text, t); }
+  const parts = String(quote || '').split(/\.\.\.|…|\[\.\.\.\]/).map(words).filter(Boolean);
+  if (!parts.length || parts.join(' ').length < 20) return false;
+  return parts.every(p => p.split(' ').length >= 3 && t.includes(' ' + p + ' '));
+}
+function splitParts(text, size) {
+  const paras = text.split(/\n\s*\n/), out = []; let cur = '';
+  for (const p of paras) {
+    if (cur && (cur.length + p.length) > size) { out.push(cur); cur = ''; }
+    if (p.length > size) { for (let i = 0; i < p.length; i += size) out.push(p.slice(i, i + size)); continue; }
+    cur += (cur ? '\n\n' : '') + p;
+  }
+  if (cur.trim()) out.push(cur);
+  return out;
+}
+const subjects = () => [...new Set(S.sources.map(s => s.emne))].sort((a, b) => a.localeCompare(b, 'nb'));
+const srcById = id => S.sources.find(s => s.id === id);
+const allCards = () => Object.entries(S.cards).flatMap(([sid, list]) => srcById(sid) ? list.map(c => ({ sid, c })) : []);
+
+/* ---------- storage: Claude-konto (privat) eller nettleseren ---------- */
+const localStore = {
+  mode: 'local',
+  async load() { try { const v = JSON.parse(localStorage.getItem('ovebanken_v1') || 'null'); if (v) Object.assign(S, v); } catch (e) {} },
+  save() { try { localStorage.setItem('ovebanken_v1', JSON.stringify(S)); } catch (e) { setStore('Lagring i nettleseren er full eller blokkert.'); } },
+  async saveSource() { this.save(); }, async delSource() { this.save(); }, saveCards() { this.save(); }, saveTasks() { this.save(); }, async saveSettings() { this.save(); }, async saveProfiles() { this.save(); }, rebuildDone() {}, fixesApplied() {}, async flush() { this.save(); }
+};
+function dbStore(db, uid) {
+  const col = db.collection('data/users/' + uid), chains = {}, timers = {}, pending = {};
+  /* Flere enheter samtidig: før hver lagring hentes det som ligger lagret nå, og listene slås sammen per kort/oppgave.
+     Fremgang (_p) og innhold (_t) har hvert sitt tidsstempel; det nyeste vinner. Slettede id-er huskes i "del". */
+  const base = {}; // dokument -> { m: Map(id -> [fremgang, innhold]), del: Set }
+  const split = (x, cards) => { const p = {}, r = {}; for (const [k, v] of Object.entries(x)) { if (k === '_p' || k === '_t') continue; (cards && PROG.has(k) ? p : r)[k] = v; } return [JSON.stringify(p), JSON.stringify(r)]; };
+  function remember(key, list, del) { base[key] = { m: new Map(list.map(x => [x.id, split(x, key.startsWith('cards_'))])), del: new Set(Array.isArray(del) ? del : []) }; }
+  async function mergeSave(key, local, cards) {
+    const b = base[key] || { m: new Map(), del: new Set() }, now = Date.now();
+    for (const x of local) { const [pj, rj] = split(x, cards), o = b.m.get(x.id); if (!o || o[0] !== pj) x._p = now; if (!o || o[1] !== rj) x._t = now; }
+    const ids = new Set(local.map(x => x.id)), del = new Set(b.del);
+    for (const id of b.m.keys()) if (!ids.has(id)) del.add(id); // slettet her
+    let remote = null;
+    try { const snap = await col.doc(key).get(); remote = typeof snap?.data === 'function' ? snap.data() : snap; } catch (e) {}
+    let changed = false;
+    if (remote) {
+      for (const id of remote.del || []) del.add(id);
+      const byId = new Map(local.map(x => [x.id, x]));
+      for (const r0 of remote.list || []) {
+        if (del.has(r0.id)) continue;
+        const r = JSON.parse(JSON.stringify(r0)), l = byId.get(r.id);
+        if (!l) { if (!b.m.has(r.id)) { local.push(r); changed = true; } continue; } // nytt fra en annen enhet
+        const pk = cards ? '_p' : '_t';
+        if ((r[pk] || 0) > (l[pk] || 0)) { for (const k of Object.keys(l)) if (cards && PROG.has(k) && !(k in r)) delete l[k]; for (const [k, v] of Object.entries(r)) if (!cards || PROG.has(k)) l[k] = v; l[pk] = r[pk]; changed = true; }
+        if (cards && (r._t || 0) > (l._t || 0)) { for (const [k, v] of Object.entries(r)) if (!PROG.has(k) && k !== '_p') l[k] = v; changed = true; }
+      }
+    }
+    for (let i = local.length - 1; i >= 0; i--) if (del.has(local[i].id)) { local.splice(i, 1); changed = true; }
+    const dl = [...del].slice(-3000);
+    await col.doc(key).set({ list: local, del: dl });
+    remember(key, local, dl);
+    if (changed) onRemoteChange();
+  }
+  const later = (k, fn) => { clearTimeout(timers[k]); pending[k] = fn; timers[k] = setTimeout(() => { delete pending[k]; fn(); }, 700); };
+  const write = (key, fn) => (chains[key] = (chains[key] || Promise.resolve()).then(fn).catch(e => setStore(
+    e?.code === 'invalid_argument' ? 'Kunne ikke lagre: du har ikke skrivetilgang. Ta sikkerhetskopi under Kilder.'
+    : e?.code === 'quota_exceeded' ? 'Lagringen er full. Slett gamle kilder eller ta sikkerhetskopi.'
+    : 'Kunne ikke lagre (' + (e?.code || 'feil') + '). Prøv igjen senere.')));
+  return {
+    mode: 'db',
+    async load() {
+      for (const k in base) delete base[k];
+      const snap = await col.get();
+      for (const d of snap.docs) {
+        const v = d.data(); if (!v) continue;
+        if (d.id.startsWith('src_')) S.sources.push({ ...v }); // kopi: data fra lagringen er skrivebeskyttet
+        else if (d.id.startsWith('cards_')) { S.cards[d.id.slice(6)] = Array.isArray(v.list) ? JSON.parse(JSON.stringify(v.list)) : []; remember('cards_' + d.id.slice(6), S.cards[d.id.slice(6)], v.del); }
+        else if (d.id === 'settings') S.settings = { ...S.settings, ...v };
+        else if (d.id === 'fixes') S.fixes = JSON.parse(JSON.stringify(v));
+        else if (d.id.startsWith('rebuild_')) (S.rebuilds = S.rebuilds || []).push({ id: d.id, ...JSON.parse(JSON.stringify(v)) });
+        else if (d.id === 'profiles') S.profiles = JSON.parse(JSON.stringify(v.byEmne || {}));
+        else if (d.id.startsWith('tasks_')) { S.tasks[d.id.slice(6)] = Array.isArray(v.list) ? JSON.parse(JSON.stringify(v.list)) : []; remember('tasks_' + d.id.slice(6), S.tasks[d.id.slice(6)], v.del); }
+      }
+      S.sources.sort((a, b) => b.added - a.added);
+    },
+    saveSource(s) { return write('src_' + s.id, () => col.doc('src_' + s.id).set(s)); },
+    delSource(id) { for (const p of ['src_', 'cards_', 'tasks_']) write(p + id, () => col.doc(p + id).delete()); },
+    saveCards(sid) {
+      later(sid, () => write('cards_' + sid, () => mergeSave('cards_' + sid, S.cards[sid] = S.cards[sid] || [], true)));
+    },
+    saveProfiles() { return write('profiles', () => col.doc('profiles').set({ byEmne: S.profiles })); },
+    rebuildDone(id, res) { return write(id, () => col.doc(id).update({ applied: true, appliedAt: Date.now(), res })); },
+    fixesApplied() { return write('fixes', () => col.doc('fixes').update({ applied: true, appliedAt: Date.now() })); },
+    saveSettings() { return write('settings', () => col.doc('settings').set({ examDate: S.settings.examDate || '', newPerDay: S.settings.newPerDay ?? 20 })); },
+    saveTasks(sid) {
+      later('t' + sid, () => write('tasks_' + sid, () => mergeSave('tasks_' + sid, S.tasks[sid] = S.tasks[sid] || [], false)));
+    },
+    async flush() { // skriv alt som venter, og vent til lagringen er ferdig
+      for (const [k, fn] of Object.entries(pending)) { clearTimeout(timers[k]); delete pending[k]; fn(); }
+      await Promise.all(Object.values(chains));
+    }
+  };
+}
+const setStore = t => { $('#store').textContent = t; };
+const PROG = new Set(['state', 'step', 'ivl', 'ease', 'reps', 'lapses', 'due', 'seen', 'right', 'box', 'firstDay']);
+let remoteTimer = null;
+function onRemoteChange() { // noe kom fra en annen enhet: oppdater tall og lister, men ikke kortet du står på
+  clearTimeout(remoteTimer);
+  remoteTimer = setTimeout(() => { refreshCounts(); renderStats(); if (!cur) renderEkList(); if (!$('#v-plan').hidden) renderPlan(); }, 300);
+}
+
+/* ---------- tabs ---------- */
+function showTab(t) {
+  document.querySelectorAll('nav button[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  for (const v of ['ov', 'eks', 'kilder', 'spor', 'plan']) $('#v-' + v).hidden = v !== t;
+  if (t === 'plan') renderPlan();
+}
+document.querySelectorAll('nav button[data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+/* ---------- nedtrekkslister med mulighet for nytt valg ---------- */
+const NY = '__ny', DEFAULT_GROUPS = ['Forelesninger', 'Introduksjon', 'Pensum', 'Notater', 'Tidligere eksamener'];
+const isExamGroup = g => /eksamen|sensor/i.test(g || '');
+const isIntroGroup = g => /introduksjon/i.test(g || '');
+const kindFor = (g, t = '') => /sensor/i.test((g || '') + ' ' + (t || '')) ? 'sensor' : isExamGroup(g) ? 'eksamen' : isIntroGroup(g) ? 'intro' : 'pensum';
+const isPensum = s => s.kind !== 'eksamen' && s.kind !== 'intro';
+const groupChoices = () => {
+  const own = groups('').filter(g => g !== 'Uten gruppe');
+  return [...new Set([...DEFAULT_GROUPS.filter(d => !own.some(o => o === d || similar(o, d))), ...own])].sort((a, b) => a.localeCompare(b, 'nb'));
+};
+/* ---------- nesten like navn ---------- */
+function lev(a, b) {
+  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { let prev = d[0]; d[0] = i;
+    for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; } }
+  return d[b.length];
+}
+const stem = s => words(s).replace(/(ene|ane|er|ar|en|et|ne|e|r|s)$/, '');
+function similar(a, b) {
+  const x = words(a), y = words(b);
+  if (!x || !y || x === y && a === b) return false;
+  if ((x.match(/\d+/g) || []).join() !== (y.match(/\d+/g) || []).join()) return false; // Kap 3 og Kap 4 er ulike
+  if (x === y) return true; // bare store/små bokstaver eller tegn skiller
+  if (stem(a) === stem(b) && stem(a).length >= 3) return true;
+  return Math.min(x.length, y.length) >= 5 && lev(x, y) <= (Math.min(x.length, y.length) >= 9 ? 2 : 1);
+}
+function getCombo(el) {
+  const sel = el.querySelector('select'); if (!sel) return (el.dataset.v || '').trim();
+  return sel.value === NY ? el.querySelector('input').value.trim() : sel.value;
+}
+function setCombo(el, opts, value) {
+  const cur = value !== undefined ? value : getCombo(el), empty = el.dataset.empty;
+  const has = cur === '' ? !!empty : opts.includes(cur), isNew = !has && (cur !== '' || !opts.length && !empty);
+  el.innerHTML = `<select aria-label="${esc(el.dataset.name)}">${empty ? `<option value=""${cur === '' ? ' selected' : ''}>${esc(empty)}</option>` : ''}${opts.map(o => `<option value="${esc(o)}"${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')}<option value="${NY}"${isNew ? ' selected' : ''}>${esc(el.dataset.new)}</option></select>
+    <input aria-label="${esc(el.dataset.ph)}" placeholder="${esc(el.dataset.ph)}" value="${isNew ? esc(cur) : ''}"${isNew ? '' : ' hidden'}>`;
+  const sel = el.querySelector('select'), inp = el.querySelector('input');
+  const hint = document.createElement('p'); hint.className = 'hint'; hint.hidden = true; el.append(hint);
+  const check = () => {
+    const v = inp.value.trim(), m = !inp.hidden && v ? opts.find(o => similar(o, v)) : null;
+    hint.hidden = !m; if (!m) return;
+    hint.innerHTML = `Mente du «${esc(m)}»? Den finnes fra før. <button type="button">Bruk «${esc(m)}»</button>`;
+    hint.querySelector('button').onclick = () => { sel.value = m; inp.hidden = true; hint.hidden = true; };
+  };
+  inp.oninput = check;
+  sel.onchange = () => { inp.hidden = sel.value !== NY; if (!inp.hidden) inp.focus(); check(); };
+  check();
+}
+function fillSubjectSelects() {
+  const opts = '<option value="">Alle emner</option>' + subjects().map(s => `<option>${esc(s)}</option>`).join('');
+  for (const id of ['#ovEmne', '#spEmne', '#ekEmne']) { const el = $(id), v = el.value; el.innerHTML = opts; el.value = subjects().includes(v) ? v : ''; }
+  setCombo($('#fEmneC'), subjects()); setCombo($('#fGrpC'), groupChoices());
+  fillOvGroups();
+}
+function refreshCounts() {
+  const now = Date.now();
+  const q = todayQueue(); $('#nDue').textContent = q.nw.length + q.rev.length + q.learn.filter(x => x.c.due <= now + AHEAD).length;
+  $('#nSrc').textContent = S.sources.length;
+}
+function renderAll() { setTimeout(weighAll, 0); renderXfer(); renderSettings(); fillSubjectSelects(); refreshCounts(); renderSources(); renderStats(); if (!session) renderStage(); renderEks(); }
+
+/* ---------- Kilder ---------- */
+let pdfReady = null;
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); }); }
+/* Sider med tabeller eller figurer: tekstbiter på samme linje med store mellomrom (flere kolonner) */
+function isTableLike(items) {
+  const lines = new Map();
+  for (const it of items) { if (!it.str || !it.str.trim()) continue; const y = Math.round(it.transform[5] / 4); (lines.get(y) || lines.set(y, []).get(y)).push(it); }
+  let multi = 0;
+  for (const l of lines.values()) {
+    if (l.length < 2) continue; l.sort((a, b) => a.transform[4] - b.transform[4]);
+    for (let k = 1; k < l.length; k++) if (l[k].transform[4] - (l[k - 1].transform[4] + l[k - 1].width) > 40) { multi++; break; }
+  }
+  return multi >= 3;
+}
+async function renderPage(page) {
+  const v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(2.5, 1600 / v1.width) });
+  const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: g, viewport: vp }).promise;
+  return new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+}
+async function readPageImage(blob, raw) {
+  const prompt = `Bildet er én side fra en forelesning eller lærebok i sykepleie. Skriv av ALL tekst på siden med de samme ordene, men gjengi oppbygningen slik at sammenhengen blir riktig:
+- Tabell: én linje per rad. Sett kolonneoverskriften foran hver celle, f.eks. «Klinisk betegnelse: Rusrelatert psykose | Nivå: Nivå 2 Rusmisbruk | Utløsende årsak: Akutt intoksikasjon eller abstinens».
+- Flytskjema eller figur med bokser og piler: skriv boksene i riktig rekkefølge med → mellom, og ta med tekst som står ved pilene.
+- Vanlig tekst og punktlister: som de står, i lesrekkefølge.
+Ikke legg til, forklar, tolk, oversett eller rett noe. Ikke beskriv bilder eller pynt uten tekst. Er noe uleselig, skriv [uleselig]. Svar bare med teksten.
+
+Til hjelp: dette er teksten som kunne hentes ut maskinelt fra siden. Rekkefølgen kan være feil, men stavemåten er riktig:
+<rå>
+${raw.slice(0, 4000)}
+</rå>`;
+  const { text } = await sample(prompt, { images: [blob], cache: false });
+  return text.trim();
+}
+async function pdfText(file, mode = 'av', say = t => { $('#fInfo').textContent = t; }) {
+  const base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/';
+  pdfReady = pdfReady || loadScript(base + 'pdf.min.js').then(() => loadScript(base + 'pdf.worker.min.js'));
+  await pdfReady;
+  const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
+  const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  let canImg = mode !== 'av' && !!sample && !!(await sample.limits().catch(() => null))?.images;
+  let out = '', read = 0, failed = 0, noImg = mode !== 'av' && !canImg;
+  for (let i = 1; i <= doc.numPages; i++) {
+    say(`Leser side ${i} av ${doc.numPages}…`);
+    const page = await doc.getPage(i), tc = await page.getTextContent();
+    let raw = '';
+    for (const it of tc.items) raw += it.str + (it.hasEOL ? '\n' : (it.str.endsWith(' ') ? '' : ' '));
+    raw = raw.trim();
+    const table = isTableLike(tc.items);
+    if (canImg && raw && (mode === 'alle' || table)) {
+      say(`Claude leser side ${i} av ${doc.numPages}${table ? ' (tabell eller figur)' : ''}…`);
+      try { out += `\n\n[Side ${i} · lest av Claude]\n` + await readPageImage(await renderPage(page), raw); read++; continue; }
+      catch (e) { failed++; if (['not_granted', 'sampling_disabled', 'rate_limited', 'images_unavailable', 'session_expired'].includes(e?.code)) canImg = false; }
+    }
+    out += `\n\n[Side ${i}]\n` + raw;
+  }
+  return { text: out.trim(), read, failed, noImg };
+}
+/* Word (.docx) og PowerPoint (.pptx) er zip-filer med XML inni */
+let zipReady = null;
+async function unzip(file) {
+  zipReady = zipReady || loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+  await zipReady;
+  return window.JSZip.loadAsync(await file.arrayBuffer());
+}
+const xmlDoc = s => new DOMParser().parseFromString(s, 'application/xml');
+const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+async function docxText(file) {
+  const z = await unzip(file), x = z.file('word/document.xml');
+  if (!x) throw new Error('docx');
+  const d = xmlDoc(await x.async('string'));
+  return [...d.getElementsByTagNameNS(W, 'p')].map(p => [...p.getElementsByTagNameNS(W, 't')].map(t => t.textContent).join('')).filter(Boolean).join('\n\n');
+}
+async function pptxText(file) {
+  const z = await unzip(file), num = n => Number(n.match(/(\d+)\.xml$/)[1]);
+  const slides = Object.keys(z.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a, b) => num(a) - num(b));
+  if (!slides.length) throw new Error('pptx');
+  const ptext = p => [...p.getElementsByTagNameNS(A, 't')].map(t => t.textContent).join('');
+  const inTable = el => { for (let e = el.parentNode; e; e = e.parentNode) if (e.localName === 'tbl') return true; return false; };
+  const paras = async n => { const f = z.file(n); if (!f) return ''; const d = xmlDoc(await f.async('string'));
+    const body = [...d.getElementsByTagNameNS(A, 'p')].filter(p => !inTable(p)).map(ptext).filter(s => s.trim()).join('\n');
+    const tables = [...d.getElementsByTagNameNS(A, 'tbl')].map(tb => {
+      const rows = [...tb.getElementsByTagNameNS(A, 'tr')].map(tr => [...tr.getElementsByTagNameNS(A, 'tc')].map(tc => [...tc.getElementsByTagNameNS(A, 'p')].map(ptext).filter(s => s.trim()).join(' ')));
+      const head = rows[0] || [];
+      return '[Tabell]\n' + rows.map((r, i) => i === 0 ? r.join(' | ') : r.map((c, j) => head[j] && c ? `${head[j]}: ${c}` : c).filter(Boolean).join(' | ')).join('\n');
+    });
+    return [body, ...tables].filter(Boolean).join('\n'); };
+  let out = '';
+  for (const n of slides) {
+    const k = num(n), body = await paras(n), notes = (await paras(`ppt/notesSlides/notesSlide${k}.xml`)).replace(/^\d+$/m, '').trim();
+    out += `\n\n[Lysbilde ${k}]\n${body}` + (notes ? `\n[Notater]\n${notes}` : '');
+  }
+  return out.trim();
+}
+function htmlText(s) { const d = new DOMParser().parseFromString(s, 'text/html'); d.querySelectorAll('script,style,nav,footer').forEach(n => n.remove()); return (d.body?.innerText || d.body?.textContent || '').replace(/\n{3,}/g, '\n\n').trim(); }
+async function imageText(file) {
+  if (!sample) throw new Error('noclaude');
+  const lim = await sample.limits().catch(() => null);
+  if (!lim?.images) throw new Error('noimg');
+  const { text } = await sample('Skriv av ALL tekst i bildet ordrett, i lesrekkefølge, med avsnitt og punktlister slik de står. Ikke oversett, ikke rett, ikke forklar og ikke legg til noe. Er noe uleselig, skriv [uleselig]. Svar bare med teksten.', { images: [file], cache: false });
+  return text.trim();
+}
+const kind = f => { const n = f.name.toLowerCase();
+  if (n.endsWith('.pdf') || f.type === 'application/pdf') return 'pdf';
+  if (n.endsWith('.docx')) return 'docx';
+  if (n.endsWith('.pptx')) return 'pptx';
+  if (/\.(html?|htm)$/.test(n)) return 'html';
+  if (/\.(png|jpe?g|webp|gif)$/.test(n) || /^image\//.test(f.type)) return 'img';
+  if (/\.(doc|ppt|key|pages|odt|odp)$/.test(n)) return 'old';
+  return 'txt'; };
+async function readFile(f, mode = 'av', say) {
+  const k = kind(f);
+  if (k === 'old') throw new Error('old');
+  if (k === 'pdf') { const r = await pdfText(f, mode, say); return { name: f.name.replace(/\.[^.]+$/, ''), kind: k, ...r }; }
+  const text = k === 'docx' ? await docxText(f) : k === 'pptx' ? await pptxText(f) : k === 'html' ? htmlText(await f.text()) : k === 'img' ? await imageText(f) : await f.text();
+  return { name: f.name.replace(/\.[^.]+$/, ''), text, kind: k };
+}
+const wordCount = t => t.replace(/\[(Side|Lysbilde) \d+[^\]]*\]|\[Notater\]|\[Tabell\]/g, '').trim().split(/\s+/).filter(Boolean).length;
+const failText = e => ({ old: 'gammelt format (.doc/.ppt/Keynote/Pages): lagre som .docx, .pptx eller PDF først', noimg: 'bilder kan ikke sendes til Claude i denne visningen', noclaude: 'Claude er ikke tilgjengelig her' })[e?.message] || 'kunne ikke leses';
+
+let pending = []; // flere filer på en gang
+$('#fFile').onchange = async e => {
+  const files = [...e.target.files]; if (!files.length) return;
+  pending = []; const info = $('#fInfo'), notes = [];
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    info.textContent = `Leser ${f.name} (${i + 1} av ${files.length})…`;
+    try {
+      const r = await readFile(f, $('#fTables').value), w = wordCount(r.text);
+      if (!r.text.trim()) { notes.push(`${f.name}: fant ingen tekst (skannet PDF? Ta bilde av sidene og last opp bildene i stedet).`); continue; }
+      pending.push(r);
+      notes.push(`${f.name}: ${w.toLocaleString('nb')} ord` + (w < 50 ? ' – lite tekst, sjekk at alt kom med' : '') + (r.kind === 'img' ? ' – avskrevet av Claude, les gjennom og rett feil før du lagrer' : '')
+        + (r.read ? ` – ${r.read} side${r.read === 1 ? '' : 'r'} med tabell eller figur lest av Claude (merket «lest av Claude»), se over teksten` : '')
+        + (r.failed ? ` – ${r.failed} side${r.failed === 1 ? '' : 'r'} kunne ikke leses av Claude og ble lest som vanlig tekst` : '')
+        + (r.noImg ? ' – Claude kunne ikke se sidene her, så tabeller ble lest som vanlig tekst' : ''));
+    } catch (err) { notes.push(`${f.name}: ${failText(err)}.`); }
+  }
+  if (pending.length === 1) {
+    $('#fText').value = pending[0].text;
+    if (!$('#fTitle').value) $('#fTitle').value = pending[0].name;
+    pending = [];
+  } else if (pending.length > 1) {
+    $('#fText').value = ''; $('#fText').placeholder = `${pending.length} filer er klare og lagres som hver sin kilde, med filnavnet som tittel.`;
+  }
+  info.textContent = notes.join(' · ');
+};
+$('#addForm').onsubmit = async e => {
+  e.preventDefault();
+  const emne = getCombo($('#fEmneC')), gruppe = getCombo($('#fGrpC')), link = $('#fLink').value.trim();
+  const base = { emne, gruppe, kind: kindFor(gruppe), ref: $('#fRef').value.trim(), link: /^https:\/\//.test(link) ? link : '' };
+  const items = pending.length > 1 ? pending.map(p => ({ title: p.name, text: p.text.trim() })) : [{ title: $('#fTitle').value.trim(), text: $('#fText').value.trim() }];
+  if (!emne) { $('#fInfo').textContent = 'Skriv inn emne.'; return; }
+  if (items.some(it => !it.title)) { $('#fInfo').textContent = 'Skriv inn tittel.'; return; }
+  if (items.some(it => !it.text)) { $('#fInfo').textContent = 'Ingen tekst å lagre. Lim inn tekst eller velg en fil som kan leses.'; return; }
+  let n = 0;
+  for (const it of items) {
+    const chunks = it.text.length > MAXCHARS ? splitParts(it.text, MAXCHARS) : [it.text];
+    for (let i = 0; i < chunks.length; i++) {
+      const s = { ...base, kind: kindFor(gruppe, it.title), title: it.title + (chunks.length > 1 ? ` (del ${i + 1} av ${chunks.length})` : ''), id: newId(), text: chunks[i], added: Date.now() + n++ };
+      S.sources.unshift(s); S.cards[s.id] = [];
+      await store.saveSource(s);
+    }
+  }
+  pending = []; e.target.reset(); setCombo($('#fEmneC'), subjects(), emne); setCombo($('#fGrpC'), groupChoices(), gruppe); $('#fText').placeholder = 'Lim inn teksten her, eller velg filer over.';
+  $('#fInfo').textContent = `Lagret ${n} kilde${n === 1 ? '' : 'r'}.`; $('#addBox').open = false;
+  renderAll();
+};
+
+const groupOf = s => (s.gruppe || '').trim() || (s.kind === 'eksamen' ? 'Tidligere eksamener' : 'Uten gruppe');
+const groups = emne => [...new Set(S.sources.filter(s => !emne || s.emne === emne).map(groupOf))].sort((a, b) => a === 'Uten gruppe' ? 1 : b === 'Uten gruppe' ? -1 : a.localeCompare(b, 'nb'));
+let openGroups = null;
+function loadOpen() { if (openGroups) return; try { openGroups = new Set(JSON.parse(localStorage.getItem('ovebanken_open') || '[]')); } catch (e) { openGroups = new Set(); } }
+function saveOpen() { try { localStorage.setItem('ovebanken_open', JSON.stringify([...openGroups])); } catch (e) {} }
+function srcItem(s) {
+  const cs = S.cards[s.id] || [], fl = cs.filter(c => c.flag).length, core = cs.filter(c => !c.flag && isCore(c)).length;
+  const link = s.link ? ` · <a href="${esc(s.link)}" target="_blank" rel="noopener">lenke</a>` : '';
+  return `<article class="src" data-id="${esc(s.id)}">
+      <h3>${esc(s.title)}${s.kind === 'eksamen' ? ' <span class="chip">Tidligere eksamen · brukes til vektlegging</span>' : s.kind === 'sensor' ? ' <span class="chip">Sensorveiledning · fagstoff og vektlegging</span>' : s.kind === 'intro' ? ' <span class="chip">Styrer hva som er viktig</span>' : ''}</h3>
+      <p class="small muted" style="margin:4px 0 0">${s.ref ? esc(s.ref) + ' · ' : ''}${s.text.length.toLocaleString('nb')} tegn · ${s.kind === 'intro' ? 'brukes til vektlegging, ikke til kort' : cs.length + ' kort' + (core ? ` · ${core} viktige` : '')}${fl ? ` · <span style="color:var(--bad)">${fl} tatt ut av øving</span>` : ''}${link}</p>
+      <div class="actions">${s.kind === 'eksamen' ? '' : s.kind === 'intro' ? (cs.length ? '<button data-act="list">Se kortene</button>' : '') : '<button class="pri" data-act="gen">Lag spørsmål<span class="ai">Claude</span></button><button data-act="own">Skriv kort selv</button><button data-act="list">Se kortene</button>'}<button data-act="edit">Endre</button><button data-act="del">Slett</button></div>
+      <div class="slot"></div></article>`;
+}
+let keepBoth = null;
+function loadKeep() { if (keepBoth) return; try { keepBoth = new Set(JSON.parse(localStorage.getItem('ovebanken_keep') || '[]')); } catch (e) { keepBoth = new Set(); } }
+function likePairs() {
+  loadKeep(); const out = [];
+  const scan = (kind, names, count) => { for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
+    const a = names[i], b = names[j], key = kind + '|' + [a, b].sort().join('|');
+    if (similar(a, b) && !keepBoth.has(key)) out.push({ kind, a, b, key, na: count(a), nb: count(b) }); } };
+  scan('emne', subjects(), n => S.sources.filter(s => s.emne === n).length);
+  const gs = [...new Set(S.sources.map(s => s.emne + '\u0000' + groupOf(s)))].map(x => x.split('\u0000'));
+  subjects().forEach(e => scan('gruppe:' + e, gs.filter(x => x[0] === e).map(x => x[1]).filter(g => g !== 'Uten gruppe'), n => S.sources.filter(s => s.emne === e && groupOf(s) === n).length));
+  return out;
+}
+function mergeBanner() {
+  return likePairs().map(p => {
+    const what = p.kind === 'emne' ? 'emner' : 'grupper', where = p.kind === 'emne' ? '' : ` i ${esc(p.kind.slice(7))}`;
+    const btn = (from, to) => `<button data-m="merge" data-kind="${esc(p.kind)}" data-from="${esc(from)}" data-to="${esc(to)}">Slå sammen til «${esc(to)}»</button>`;
+    return `<div class="merge"><p><b>To ${what} ligner hverandre${where}:</b> «${esc(p.a)}» (${p.na} kilde${p.na === 1 ? '' : 'r'}) og «${esc(p.b)}» (${p.nb} kilde${p.nb === 1 ? '' : 'r'}).</p>
+      <div class="actions">${btn(p.a, p.b)}${btn(p.b, p.a)}<button data-m="keep" data-kind="${esc(p.kind)}" data-from="${esc(p.key)}">Behold begge</button></div></div>`;
+  }).join('');
+}
+async function doMerge(m, kind, from, to) {
+  if (m === 'keep') { loadKeep(); keepBoth.add(from); try { localStorage.setItem('ovebanken_keep', JSON.stringify([...keepBoth])); } catch (e) {} renderSources(); return; }
+  const emne = kind.startsWith('gruppe:') ? kind.slice(7) : null;
+  for (let i = 0; i < S.sources.length; i++) {
+    const s = S.sources[i];
+    if (kind === 'emne' ? s.emne !== from : (s.emne !== emne || groupOf(s) !== from)) continue;
+    const ny = kind === 'emne' ? { ...s, emne: to } : { ...s, gruppe: to, kind: kindFor(to, s.title) };
+    S.sources[i] = ny; await store.saveSource(ny);
+  }
+  loadOpen(); if (emne) { openGroups.add(emne + '|' + to); saveOpen(); }
+  renderAll();
+}
+function renderSources() {
+  loadOpen(); renderBatch();
+  const el = $('#srcList'), qs = words($('#srcSearch').value);
+  if (!S.sources.length) { el.innerHTML = '<div class="empty">Ingen kilder ennå. Legg inn et kapittel, notater eller en emneplan over.</div>'; return; }
+  const match = s => !qs || words(s.title + ' ' + groupOf(s) + ' ' + (s.ref || '')).includes(qs);
+  const now = Date.now(), many = S.sources.length > 6;
+  const html = subjects().map(emne => {
+    const inE = S.sources.filter(s => s.emne === emne && match(s)); if (!inE.length) return '';
+    return `<section class="emne"><h3 class="emneh">${esc(emne)}</h3>${groups(emne).map(g => {
+      const list = inE.filter(s => groupOf(s) === g).sort((a, b) => a.title.localeCompare(b.title, 'nb', { numeric: true }));
+      if (!list.length) return '';
+      const cards = list.reduce((n, s) => n + (S.cards[s.id] || []).length, 0);
+      const due = list.reduce((n, s) => n + (S.cards[s.id] || []).filter(c => !c.flag && (ensureSrs(c), c.state !== 'new') && c.due <= now).length, 0);
+      const key = emne + '|' + g, open = qs || !many || openGroups.has(key);
+      return `<details class="grp" data-key="${esc(key)}"${open ? ' open' : ''}><summary><span class="gname">${esc(g)}</span><span class="small muted">${list.length} kilde${list.length === 1 ? '' : 'r'} · ${cards} kort${due ? ` · ${due} til repetisjon` : ''}</span></summary>${list.map(srcItem).join('')}</details>`;
+    }).join('')}</section>`;
+  }).join('');
+  el.innerHTML = mergeBanner() + (html || '<div class="empty">Ingen kilder passer søket.</div>');
+  el.querySelectorAll('.merge [data-m]').forEach(b => b.onclick = () => doMerge(b.dataset.m, b.dataset.kind, b.dataset.from, b.dataset.to));
+  el.querySelectorAll('details.grp').forEach(d => d.ontoggle = () => { if (qs) return; d.open ? openGroups.add(d.dataset.key) : openGroups.delete(d.dataset.key); saveOpen(); });
+  if (openPanel && srcById(openPanel.id)) openPanelFor(openPanel.id, openPanel.kind, true);
+}
+$('#srcSearch').oninput = () => renderSources();
+$('#srcList').onchange = e => {
+  const sel = e.target.closest('select.wSel'); if (!sel) return;
+  const id = sel.closest('.src').dataset.id, c = (S.cards[id] || []).find(c => c.id === sel.closest('li').dataset.cid); if (!c) return;
+  if (sel.value === 'auto') delete c.w; else c.w = { ...(c.w || {}), v: Number(sel.value), manual: true };
+  store.saveCards(id); renderStats(); if (sel.value === 'auto') weighAll();
+};
+$('#srcList').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const art = b.closest('.src'); if (!art) return;
+  const id = art.dataset.id, act = b.dataset.act;
+  if (act === 'gen' || act === 'list' || act === 'own' || act === 'edit') openPanelFor(id, act);
+  if (act === 'del') {
+    if (b.dataset.armed) { S.sources = S.sources.filter(s => s.id !== id); delete S.cards[id]; delete S.tasks[id]; store.delSource(id); openPanel = null; renderAll(); return; }
+    b.dataset.armed = '1'; b.textContent = 'Trykk igjen for å slette'; b.style.borderColor = 'var(--bad)';
+    setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Slett'; b.style.borderColor = ''; } }, 3500);
+  }
+  if (act === 'unflag' || act === 'rm') {
+    const cid = b.closest('li').dataset.cid, list = S.cards[id];
+    if (act === 'rm') S.cards[id] = list.filter(c => c.id !== cid); else { const c = list.find(c => c.id === cid); c.flag = false; delete c.flagReason; }
+    store.saveCards(id); renderAll();
+  }
+};
+
+function openPanelFor(id, kind, keep) {
+  const art = document.querySelector(`.src[data-id="${CSS.escape(id)}"]`); if (!art) return;
+  if (!keep && openPanel && openPanel.id === id && openPanel.kind === kind) { openPanel = null; art.querySelector('.slot').innerHTML = ''; return; }
+  document.querySelectorAll('.src .slot').forEach(s => s.innerHTML = '');
+  openPanel = { id, kind };
+  const s = srcById(id), slot = art.querySelector('.slot');
+  if (kind === 'list') {
+    const cs = [...(S.cards[id] || [])].sort((a, b) => (b.flag - a.flag));
+    slot.innerHTML = `<div class="panel">${cs.length ? `<ul class="clist">${cs.map(c => `<li data-cid="${esc(c.id)}" class="${c.flag ? 'flag' : ''}">
+      <b>${esc(c.q)}</b>
+      <div class="small" style="margin-top:4px">${c.type === 'mc' ? 'Riktig: ' + esc(c.options[c.correct]) : esc(c.a)}</div>
+      <div class="small muted" style="margin-top:4px">${c.unchecked ? '<span style="color:var(--bad)">Ikke fra kilden – kontroller</span>' : '«' + esc(c.quote) + '»'}</div>
+      ${!c.flag && isPensum(s) ? wPicker(c) : ''}
+      ${c.flag ? `<div class="small" style="margin-top:4px;color:var(--bad)">Tatt ut av øving${c.flagReason ? ': ' + esc(c.flagReason) : ''}</div>` : `<div class="small" style="margin-top:4px">${stateLabel(c)}</div>`}
+      <div class="actions">${c.flag ? '<button data-act="unflag">Ta med i øving igjen</button>' : ''}<button data-act="rm">Slett kortet</button></div></li>`).join('')}</ul>`
+      : '<p class="muted" style="margin:0">Ingen kort fra denne kilden ennå.</p>'}</div>`;
+    return;
+  }
+  if (kind === 'own') { ownPanel(s, slot); return; }
+  if (kind === 'edit') {
+    slot.innerHTML = `<div class="panel"><div class="row2">
+      <div><label>Tittel</label><input class="eTitle" value="${esc(s.title)}"></div>
+      <div><label>Gruppe</label><div class="combo eGrp" data-name="Gruppe" data-ph="Skriv ny gruppe" data-new="+ Ny gruppe…" data-empty="Ingen gruppe"></div></div>
+      <div><label>Emne</label><div class="combo eEmne" data-name="Emne" data-ph="Skriv nytt emne" data-new="+ Nytt emne…"></div></div>
+      <div><label>Referanse</label><input class="eRef" value="${esc(s.ref || '')}"></div></div>
+      <label>Tekst <span class="small muted">(sider merket «lest av Claude» er Claudes gjengivelse av tabeller og figurer: se over dem)</span></label>
+      <textarea class="eText" style="min-height:220px"></textarea>
+      <label>Les inn filen på nytt</label>
+      <div class="row2"><div><select class="eMode"><option value="auto">Tabeller og figurer leses med Claude</option><option value="alle">Alle sider leses med Claude</option><option value="av">Bare ren tekst</option></select></div>
+      <div><input class="eFile" type="file" accept=".pdf,.docx,.pptx,.txt,.md,.html,.htm,.png,.jpg,.jpeg,.webp,.gif"></div></div>
+      <div class="actions"><button class="pri eSave">Lagre</button></div><p class="status" aria-live="polite"></p></div>`;
+    slot.querySelector('.eText').value = s.text;
+    slot.querySelector('.eFile').onchange = async ev => {
+      const f = ev.target.files[0], st = slot.querySelector('.status'); if (!f) return;
+      try {
+        const r = await readFile(f, slot.querySelector('.eMode').value, t => { st.textContent = t; });
+        if (!r.text.trim()) { st.textContent = 'Fant ingen tekst i filen.'; return; }
+        slot.querySelector('.eText').value = r.text;
+        st.textContent = 'Ny tekst er lest inn' + (r.read ? `, ${r.read} side${r.read === 1 ? '' : 'r'} lest av Claude` : '') + (r.failed ? `, ${r.failed} kunne ikke leses av Claude` : '') + '. Se over, og trykk «Lagre».';
+      } catch (err) { st.textContent = `Filen ${failText(err)}.`; }
+    };
+    setCombo(slot.querySelector('.eGrp'), groupChoices(), s.gruppe || (s.kind === 'eksamen' ? 'Tidligere eksamener' : ''));
+    setCombo(slot.querySelector('.eEmne'), subjects(), s.emne);
+    slot.querySelector('.eSave').onclick = async () => {
+      const t = slot.querySelector('.eTitle').value.trim(), em = getCombo(slot.querySelector('.eEmne')), gr = getCombo(slot.querySelector('.eGrp'));
+      if (!t || !em) { slot.querySelector('.status').textContent = 'Tittel og emne må fylles ut.'; return; }
+      try {
+        const i = S.sources.findIndex(x => x.id === s.id);
+        const txt = slot.querySelector('.eText').value.trim();
+        if (!txt) { slot.querySelector('.status').textContent = 'Teksten kan ikke være tom.'; return; }
+        const ny = { ...S.sources[i], text: txt.slice(0, MAXCHARS * 2), title: t, emne: em, gruppe: gr, kind: kindFor(gr, t), ref: slot.querySelector('.eRef').value.trim() };
+        S.sources[i] = ny;
+        loadOpen(); openGroups.add(ny.emne + '|' + groupOf(ny)); saveOpen();
+        openPanel = null; await store.saveSource(ny); renderAll();
+      } catch (err) { slot.querySelector('.status').textContent = 'Kunne ikke lagre endringen. Prøv igjen.'; }
+    };
+    return;
+  }
+  const parts = partsOf(s);
+  slot.innerHTML = `<div class="panel">
+    <div class="row2">
+      <div><label>Antall</label><select class="gN"><option>5</option><option selected>8</option><option>12</option></select></div>
+      <div><label>Type</label><select class="gT"><option value="mix">Blandet</option><option value="kort">Spørsmålskort</option><option value="mc">Flervalg</option></select></div>
+    </div>
+    <div class="actions"><button class="pri gGo">Lag</button><button class="gStop" hidden>Stopp</button></div>
+    <p class="status" aria-live="polite"></p></div>`;
+  slot.querySelector('.gGo').onclick = () => generate(s, parts, slot);
+}
+
+/* ---------- skriv kort selv (ingen Claude) ---------- */
+function ownPanel(s, slot) {
+  slot.innerHTML = `<div class="panel">
+    <div class="row2"><div><label>Type</label><select class="oT"><option value="kort">Spørsmålskort</option><option value="mc">Flervalg</option></select></div></div>
+    <label>Spørsmål</label><input class="oQ">
+    <div class="oKort"><label>Svar</label><textarea class="oA" style="min-height:80px"></textarea></div>
+    <div class="oMc" hidden><label>Alternativer (merk det riktige)</label>
+      ${[0, 1, 2, 3].map(i => `<div class="mcopt"><input type="radio" name="oC-${esc(s.id)}" value="${i}" ${i ? '' : 'checked'} aria-label="Riktig alternativ ${i + 1}"><input class="oO" placeholder="Alternativ ${i + 1}"></div>`).join('')}
+      <label>Forklaring (valgfri)</label><input class="oW"></div>
+    <label>Sitat fra kilden</label><textarea class="oS" style="min-height:70px" placeholder="Kopier en setning fra kilden som viser at svaret er riktig."></textarea>
+    <div class="actions"><button class="pri oGo">Lagre kortet</button></div>
+    <p class="status" aria-live="polite"></p></div>`;
+  const $$ = c => slot.querySelector(c), st = $$('.status');
+  $$('.oT').onchange = () => { const mc = $$('.oT').value === 'mc'; $$('.oMc').hidden = !mc; $$('.oKort').hidden = mc; };
+  $$('.oGo').onclick = () => {
+    const mc = $$('.oT').value === 'mc', q = $$('.oQ').value.trim(), quote = $$('.oS').value.trim();
+    if (!q) { st.textContent = 'Skriv et spørsmål.'; return; }
+    if (!quoteFound(quote, s.text)) { st.textContent = 'Fant ikke sitatet i kilden. Kopier minst 20 tegn ordrett fra teksten.'; return; }
+    const c = newCard({ type: mc ? 'mc' : 'kort', q, quote, own: true });
+    if (mc) {
+      const opts = [...slot.querySelectorAll('.oO')].map(i => i.value.trim());
+      if (opts.some(o => !o)) { st.textContent = 'Fyll inn alle fire alternativene.'; return; }
+      c.options = opts; c.correct = Number(slot.querySelector('input[type=radio]:checked').value); c.why = $$('.oW').value.trim();
+    } else {
+      c.a = $$('.oA').value.trim(); if (!c.a) { st.textContent = 'Skriv et svar.'; return; }
+    }
+    (S.cards[s.id] = S.cards[s.id] || []).push(c); store.saveCards(s.id);
+    slot.querySelectorAll('input:not([type=radio]),textarea').forEach(i => i.value = '');
+    st.textContent = 'Lagret. Skriv gjerne ett til.';
+    refreshCounts(); renderStats(); if (!session) renderStage();
+    const meta = slot.closest('.src').querySelector('p.small');
+    if (meta) meta.innerHTML = meta.innerHTML.replace(/\d+ kort/, S.cards[s.id].length + ' kort');
+  };
+}
+
+/* ---------- sikkerhetskopi og eksport ---------- */
+let downloads = null;
+const stamp = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function ankiText() {
+  const f = s => String(s).replace(/[\t\r\n]+/g, ' ');
+  const h = s => f(esc(s));
+  const rows = allCards().filter(x => !x.c.flag).map(({ sid, c }) => {
+    const s = srcById(sid);
+    const front = h(c.q) + (c.type === 'mc' ? '<ol type="A">' + c.options.map(o => `<li>${h(o)}</li>`).join('') + '</ol>' : '');
+    const ans = c.type === 'mc' ? `<b>${'ABCD'[c.correct]}: ${h(c.options[c.correct])}</b>` + (c.why ? `<br>${h(c.why)}` : '') : h(c.a);
+    const back = `${ans}<br><br><i>«${h(c.quote)}»</i><br><small>${h(s.title)}${s.ref ? ', ' + h(s.ref) : ''}</small>`;
+    return [front, c.unchecked ? `${ans}<br><br><i>Ikke fra kilden – kontroller</i>` : back, f(s.emne).replace(/\s+/g, '_') + (c.unchecked ? ' ikke_kontrollert' : '')].join('\t');
+  });
+  return { n: rows.length, text: '#separator:tab\n#html:true\n#tags column:3\n' + rows.join('\n') + '\n' };
+}
+async function saveFile(filename, data, info = $('#expInfo')) {
+  if (!downloads) {
+    if (window.claude) { info.textContent = 'Nedlasting er ikke tilgjengelig her. Bruk «Kopier Anki-tekst» og lim inn i en tekstfil.'; return; }
+    const url = URL.createObjectURL(new Blob([data], { type: 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000); info.textContent = `Lastet ned ${filename}.`; return;
+  }
+  try { await downloads.save({ filename, data }); info.textContent = `Lagret ${filename}.`; }
+  catch (e) { info.textContent = 'Nedlastingen ble avbrutt.'; }
+}
+$('#expJson').onclick = () => saveFile(`ovebanken-${stamp()}.json`, JSON.stringify({ app: 'Øvebanken', versjon: 2, sources: S.sources, cards: S.cards, tasks: S.tasks }));
+$('#expAnki').onclick = () => { const a = ankiText(); if (!a.n) { $('#expInfo').textContent = 'Ingen kort å eksportere ennå.'; return; } saveFile(`ovebanken-anki-${stamp()}.txt`, a.text); };
+$('#cpAnki').onclick = async () => {
+  const a = ankiText(); if (!a.n) { $('#expInfo').textContent = 'Ingen kort å eksportere ennå.'; return; }
+  try { await navigator.clipboard.writeText(a.text); $('#expInfo').textContent = `${a.n} kort kopiert. Lim inn i en tekstfil og importer den i Anki (Fil → Importer).`; }
+  catch (e) { $('#expInfo').textContent = 'Kunne ikke kopiere i denne nettleseren.'; }
+};
+$('#impJson').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; const info = $('#expInfo');
+  try {
+    const v = JSON.parse(await f.text());
+    if (!Array.isArray(v?.sources) || typeof v.cards !== 'object') throw 0;
+    let ns = 0, nc = 0;
+    for (const s of v.sources) {
+      if (!s?.id || typeof s.text !== 'string' || typeof s.title !== 'string') continue;
+      const clean = { id: String(s.id), title: s.title, gruppe: String(s.gruppe || ''), kind: ['eksamen', 'intro', 'sensor'].includes(s.kind) ? s.kind : 'pensum', emne: String(s.emne || 'Uten emne'), ref: String(s.ref || ''), link: /^https:\/\//.test(s.link || '') ? s.link : '', text: s.text, added: Number(s.added) || Date.now() };
+      if (!srcById(clean.id)) { S.sources.push(clean); await store.saveSource(clean); ns++; }
+      const have = new Set((S.cards[clean.id] || []).map(c => c.id));
+      const add = (Array.isArray(v.cards[clean.id]) ? v.cards[clean.id] : []).filter(c => c?.id && c.q && !have.has(c.id));
+      if (add.length) { S.cards[clean.id] = [...(S.cards[clean.id] || []), ...add]; store.saveCards(clean.id); nc += add.length; }
+      const haveT = new Set((S.tasks[clean.id] || []).map(t => t.id));
+      const addT = (Array.isArray(v.tasks?.[clean.id]) ? v.tasks[clean.id] : []).filter(t => t?.id && t.oppgave && Array.isArray(t.fasit) && !haveT.has(t.id));
+      if (addT.length) { S.tasks[clean.id] = [...(S.tasks[clean.id] || []), ...addT]; store.saveTasks(clean.id); }
+    }
+    S.sources.sort((a, b) => b.added - a.added);
+    info.textContent = `Lest inn ${ns} nye kilder og ${nc} nye kort. Det du hadde fra før er beholdt.`;
+    renderAll();
+  } catch (err) { info.textContent = 'Fila er ikke en sikkerhetskopi fra Øvebanken.'; }
+  e.target.value = '';
+};
+
+/* ---------- generering (felles kjerne) ---------- */
+const partsOf = s => splitParts(s.text, 9000);
+const cardsInPart = (s, i) => (S.cards[s.id] || []).filter(c => (c.part || 0) === i).length;
+function pickPart(s) { const ps = partsOf(s); let best = 0; ps.forEach((_, i) => { if (cardsInPart(s, i) < cardsInPart(s, best)) best = i; }); return best; }
+async function genCards(s, pi, n, t, signal, focus = '') {
+  const part = partsOf(s)[pi] || s.text;
+  const typeTxt = t === 'kort' ? 'bare type "kort"' : t === 'mc' ? 'bare type "mc"' : 'omtrent halvparten "kort" og halvparten "mc"';
+  const have = (S.cards[s.id] || []).map(c => c.q).slice(-80);
+  const prompt = `Du lager øvingsspørsmål (flashcards) til en sykepleiestudent som øver til eksamen.
+
+REGLER:
+- Bruk KUN informasjonen i teksten mellom <kilde> og </kilde>. Ikke legg til fakta, tall, doser, råd eller forklaringer som ikke står der, selv om du kjenner dem.
+- Hvert spørsmål skal kunne besvares fullt ut med teksten.
+- Hvert element må ha "sitat": 10–40 ord kopiert ORDRETT fra teksten (samme ord, samme rekkefølge) som viser at svaret er riktig. Sitatet sjekkes maskinelt, og elementer med sitat som ikke finnes i teksten blir kastet.
+- Prioriter det viktigste og mest eksamensrelevante${introFor(s.emne).length || profileOf(s.emne) ? ': først det som handler om sykdommer, tilstander, legemidler, undersøkelser og kliniske verktøy som er nevnt under <prioritering>, det læringsutbyttene der ber om, og det tidligere eksamener har spurt om. Lag kort om perifert stoff (ordopprinnelse, historikk, statistikk, organisering) bare hvis teksten ikke har mer sentralt stoff' : ''}. Varier mellom fakta, begreper, sammenhenger, observasjoner, tiltak og begrunnelser.
+- Gode flashcards: ett tydelig poeng per kort, kort og presist svar (helst 1–3 setninger eller en kort liste).
+- Still spørsmålene naturlig, slik en foreleser eller en eksamen ville gjort, f.eks. «Hvilke symptomer kjennetegner …?», «Hvorfor er det viktig å …?», «Hva bør sykepleieren observere hos en pasient med …?».
+- Ikke vis til teksten i spørsmål, svar, alternativer eller forklaring: ingen «ifølge teksten», «i teksten», «forelesningen», «kilden» o.l.
+- Spørsmålet må være forståelig alene (navngi tilstanden, situasjonen eller begrepet).${s.kind === 'sensor' ? `
+- Teksten er en sensorveiledning til en tidligere eksamen. Lag kort om det faglige sensor forventer i svarene (symptomer og tegn, observasjoner, tiltak, mekanismer, legemidler, tolkning av verdier). Formuler kortene generelt, uten navnene fra caset, med mindre kortet nettopp øver på å bruke caset. Ikke lag kort om poeng, karakterskala, datoer, adresser eller litteraturlister.` : ''}
+- I flervalg ("mc"): 4 alternativer, ett riktig og tre plausible men feil. Omtrent like lange og like konkrete.
+- Norsk bokmål.${have.length ? `
+- Disse spørsmålene finnes allerede. Ikke lag nye som spør om det samme; dekk andre deler av teksten:
+${have.map(q => '  • ' + q).join('\n')}` : ''}
+
+${focus ? `- Lag kortene om «${focus}», og bare om det teksten faktisk sier om dette. Står det lite, lag færre kort.
+` : ''}
+Lag ${n} elementer, ${typeTxt}. Finnes det ikke nok nytt stoff, lag færre.
+
+Svar med bare JSON:
+{"items":[{"type":"kort","q":"spørsmål","a":"kort svar","sitat":"ordrett fra teksten"},{"type":"mc","q":"spørsmål","options":["A","B","C","D"],"correct":0,"forklaring":"kort faglig begrunnelse","sitat":"ordrett fra teksten"}]}${priorities(s.emne)}
+
+<kilde tittel="${s.title.replace(/"/g, "'")}">
+${part}
+</kilde>`;
+  const res = await sample.json(prompt, { signal, cache: false });
+  const items = Array.isArray(res?.items) ? res.items : [];
+  const seenQ = new Set((S.cards[s.id] || []).map(c => words(c.q)));
+  let ok = 0, bad = 0, dup = 0;
+  for (const it of items) {
+    const q = String(it?.q || '').trim(), quote = String(it?.sitat || '').trim(), isMc = it?.type === 'mc';
+    const shapeOk = q && (isMc ? Array.isArray(it.options) && it.options.length === 4 && Number.isInteger(it.correct) && it.correct >= 0 && it.correct < 4 : String(it?.a || '').trim());
+    if (!shapeOk || !quote || !quoteFound(quote, s.text)) { bad++; continue; }
+    if (seenQ.has(words(q))) { dup++; continue; }
+    seenQ.add(words(q));
+    const c = newCard({ type: isMc ? 'mc' : 'kort', q, quote, part: pi });
+    if (isMc) { c.options = it.options.map(String); c.correct = it.correct; c.why = String(it.forklaring || ''); } else c.a = String(it.a).trim();
+    (S.cards[s.id] = S.cards[s.id] || []).push(c); ok++;
+  }
+  if (ok) store.saveCards(s.id);
+  return { ok, bad, dup };
+}
+const genSummary = r => `${r.ok} nye kort` + (r.bad ? `, ${r.bad} forkastet (sitat ikke funnet eller feil format)` : '') + (r.dup ? `, ${r.dup} dobbelt` : '');
+
+async function generate(s, parts, slot) {
+  const st = slot.querySelector('.status'), go = slot.querySelector('.gGo'), stop = slot.querySelector('.gStop');
+  if (!sample) { st.textContent = 'Claude er ikke tilgjengelig i denne visningen.'; return; }
+  const pi = pickPart(s);
+  const ctl = new AbortController();
+  go.disabled = true; stop.hidden = false; stop.onclick = () => ctl.abort();
+  st.textContent = 'Claude lager spørsmål. Dette tar gjerne 20–60 sekunder…';
+  try {
+    const r = await genCards(s, pi, Number(slot.querySelector('.gN').value), slot.querySelector('.gT').value, ctl.signal);
+    st.textContent = genSummary(r) + '.';
+    refreshCounts(); renderStats(); if (!session) renderStage();
+    const meta = slot.closest('.src').querySelector('p.small');
+    if (meta) meta.innerHTML = meta.innerHTML.replace(/\d+ kort/, (S.cards[s.id] || []).length + ' kort');
+  } catch (e) {
+    st.textContent = errText(e);
+  } finally { go.disabled = false; stop.hidden = true; }
+}
+function partRange(s, i) { // hvilke sider/lysbilder en del dekker
+  const ps = partsOf(s), marks = p => [...p.matchAll(/\[(Side|Lysbilde) (\d+)\]/g)].map(m => [m[1], Number(m[2])]);
+  let ms = marks(ps[i]);
+  if (!ms.length) { for (let k = i - 1; k >= 0 && !ms.length; k--) { const m = marks(ps[k]); if (m.length) ms = [m.at(-1)]; } }
+  if (!ms.length) return '';
+  const first = marks(ps[i])[0]?.[1] ?? ms[0][1], startsMid = !/^\s*\[(Side|Lysbilde) \d+\]/.test(ps[i]);
+  const a = startsMid && i > 0 ? (marks(ps.slice(0, i).join('\n')).at(-1)?.[1] ?? first) : first, b = ms.at(-1)[1];
+  const w = ms[0][0] === 'Lysbilde' ? 'lysbilde' : 'side';
+  return a === b ? `${w} ${a}` : `${w} ${a}–${b}`;
+}
+const partOptions = s => partsOf(s).map((p, i) => { const r = partRange(s, i); return `<option value="${i}">Del ${i + 1}${r ? ` (${r})` : ''} · ${cardsInPart(s, i)} kort: ${esc(p.replace(/\[(Side|Lysbilde) \d+\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30))}…</option>`; }).join('');
+
+/* ---------- lag kort for flere kilder ---------- */
+let batchCtl = null; const batchKnown = new Set();
+function renderBatch() {
+  const box = $('#batchList'); if (!box) return;
+  const was = new Set([...box.querySelectorAll('input:checked')].map(i => i.value));
+  const list = S.sources.filter(isPensum);
+  if (!list.length) { box.innerHTML = '<p class="muted" style="margin:0">Legg inn kilder først.</p>'; return; }
+  box.innerHTML = subjects().map(e => {
+    const inE = list.filter(s => s.emne === e); if (!inE.length) return '';
+    return groups(e).map(g => {
+      const ss = inE.filter(s => groupOf(s) === g).sort((a, b) => a.title.localeCompare(b.title, 'nb', { numeric: true })); if (!ss.length) return '';
+      return `<fieldset class="bgrp"><legend><label><input type="checkbox" class="bAll" data-g="${esc(e + '|' + g)}"> ${esc(e)} · ${esc(g)}</label></legend>
+        ${ss.map(s => `<label class="bsrc"><input type="checkbox" value="${esc(s.id)}" data-g="${esc(e + '|' + g)}"${was.has(s.id) || !batchKnown.has(s.id) && !(S.cards[s.id] || []).length ? ' checked' : ''}> ${esc(s.title)} <span class="small muted">· ${(S.cards[s.id] || []).length} kort</span></label>`).join('')}</fieldset>`;
+    }).join('');
+  }).join('');
+  list.forEach(s => batchKnown.add(s.id));
+  box.querySelectorAll('.bAll').forEach(a => {
+    const kids = () => [...box.querySelectorAll(`.bsrc input[data-g="${CSS.escape(a.dataset.g)}"]`)];
+    const sync = () => { const k = kids(), n = k.filter(x => x.checked).length; a.checked = n === k.length; a.indeterminate = n > 0 && n < k.length; };
+    a.onchange = () => { kids().forEach(x => x.checked = a.checked); countBatch(); };
+    kids().forEach(x => x.addEventListener('change', () => { sync(); countBatch(); })); sync();
+  });
+  countBatch();
+}
+function countBatch() {
+  const ids = [...document.querySelectorAll('#batchList .bsrc input:checked')].map(i => i.value);
+  const runs = ids.reduce((n, id) => n + plan(srcById(id), Number($('#bN').value)).length, 0);
+  $('#bGo').innerHTML = `Lag kort for ${ids.length} kilde${ids.length === 1 ? '' : 'r'}<span class="ai">Claude</span>`;
+  $('#bGo').disabled = !ids.length || !!batchCtl;
+  $('#bInfo').textContent = ids.length ? `${runs} runde${runs === 1 ? '' : 'r'} med Claude, ca. ${ids.length * Number($('#bN').value)} spørsmål. Tar omtrent ${Math.max(1, Math.round(runs * 0.75))} min.` : '';
+}
+$('#bN').onchange = countBatch;
+function plan(s, n) { // fordeler spørsmålene på delene med færrest kort; ca. 5 per runde
+  const ps = partsOf(s), rounds = Math.max(1, Math.min(ps.length, Math.round(n / 5)));
+  const order = ps.map((_, i) => i).sort((a, b) => cardsInPart(s, a) - cardsInPart(s, b) || a - b).slice(0, rounds);
+  const per = Math.ceil(n / rounds);
+  return order.sort((a, b) => a - b).map((pi, k, arr) => ({ s, pi, n: per, tag: arr.length > 1 ? ` (${k + 1}/${arr.length})` : '' }));
+}
+$('#bNone').onclick = () => { document.querySelectorAll('#batchList input').forEach(i => { i.checked = false; i.indeterminate = false; }); countBatch(); };
+$('#bEmpty').onclick = () => { document.querySelectorAll('#batchList .bsrc input').forEach(i => i.checked = !(S.cards[i.value] || []).length); renderBatch(); };
+$('#bStop').onclick = () => batchCtl?.abort();
+$('#bGo').onclick = async () => {
+  if (!sample) { $('#bInfo').textContent = 'Claude er ikke tilgjengelig i denne visningen.'; return; }
+  const ids = [...document.querySelectorAll('#batchList .bsrc input:checked')].map(i => i.value);
+  const n = Number($('#bN').value), t = $('#bT').value;
+  const jobs = ids.flatMap(id => plan(srcById(id), n));
+  const log = $('#bLog'); log.innerHTML = jobs.map((j, k) => `<li id="bj${k}"><span class="badge b-half">Venter</span> ${esc(j.s.title + j.tag)}</li>`).join('');
+  batchCtl = new AbortController(); $('#bStop').hidden = false; countBatch();
+  let tot = { ok: 0, bad: 0, dup: 0 };
+  for (let k = 0; k < jobs.length; k++) {
+    const li = $('#bj' + k), { s, pi, n: per, tag } = jobs[k];
+    if (batchCtl.signal.aborted) { li.querySelector('.badge').textContent = 'Hoppet over'; continue; }
+    li.querySelector('.badge').textContent = 'Lager…';
+    try {
+      const r = await genCards(s, pi, per, t, batchCtl.signal);
+      tot.ok += r.ok; tot.bad += r.bad; tot.dup += r.dup;
+      li.innerHTML = `<span class="badge b-ok">Ferdig</span> ${esc(s.title + tag)} <span class="small muted">· ${genSummary(r)}</span>`;
+    } catch (e) {
+      li.innerHTML = `<span class="badge b-no">${e?.code === 'cancelled' ? 'Stoppet' : 'Feilet'}</span> ${esc(s.title)} <span class="small muted">· ${esc(errText(e))}</span>`;
+      if (['rate_limited', 'not_granted', 'sampling_disabled', 'session_expired', 'cancelled'].includes(e?.code)) { batchCtl.abort(); }
+    }
+    refreshCounts(); renderStats();
+  }
+  batchCtl = null; $('#bStop').hidden = true;
+  if (!session) renderStage(); renderSources();
+  $('#bInfo').textContent = `Ferdig: ${tot.ok} nye kort` + (tot.bad ? `, ${tot.bad} forkastet` : '') + (tot.dup ? `, ${tot.dup} dobbelt` : '') + '. Øv på dem under «Øv».';
+};
+
+function errText(e) {
+  return ({ cancelled: 'Stoppet.', not_granted: 'Siden har ikke fått lov til å bruke Claude. Last siden på nytt for å bli spurt igjen.',
+    rate_limited: 'For mange forespørsler akkurat nå. Vent litt og prøv igjen.', invalid_json: 'Svaret kom i feil format. Prøv igjen, gjerne med færre spørsmål.',
+    prompt_too_large: 'Teksten er for lang. Velg en mindre del.', refused: 'Claude avslo denne teksten.' })[e?.code] || 'Noe gikk galt. Prøv igjen.';
+}
+
+/* ---------- repetisjon (inspirert av Anki / SM-2) ---------- */
+const MIN = 6e4, AHEAD = 20 * MIN, GAP = { 0: 8, 1: 12 }; // «Igjen» og «Vanskelig»: tilbake etter så mange andre kort
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+function newCard(f) { return { id: newId(), box: 0, seen: 0, right: 0, flag: false, state: 'new', step: 0, ivl: 0, ease: 2.5, reps: 0, lapses: 0, due: Date.now(), ...f }; }
+function ensureSrs(c) {
+  if (c.state) return c;
+  c.ease = 2.5; c.step = 0; c.reps = c.seen || 0; c.lapses = 0;
+  if (c.seen && c.box > 0) { c.state = 'review'; c.ivl = IVL[c.box] || 1; } else { c.state = 'new'; c.ivl = 0; }
+  return c;
+}
+const isLearn = c => c.state === 'learn' || c.state === 'relearn';
+function maxIvl() {
+  const ex = S.settings?.examDate; if (!ex) return 365;
+  const days = Math.floor((Date.parse(ex + 'T00:00') - Date.now()) / DAY);
+  return days >= 1 ? Math.max(1, days) : 365;
+}
+function schedule(c, g) { // returnerer ny tilstand uten å endre kortet; g: 0 Igjen, 1 Vanskelig, 2 Bra, 3 Lett
+  const now = Date.now(), cap = maxIvl(), n = { state: c.state, step: c.step || 0, ivl: c.ivl || 0, ease: c.ease || 2.5, lapses: c.lapses || 0 };
+  const grad = d => { n.state = 'review'; n.step = 0; n.ivl = Math.min(cap, Math.max(1, Math.round(d))); n.due = now + n.ivl * DAY; };
+  if (c.state === 'new' || isLearn(c)) {
+    const rel = c.state === 'relearn';
+    if (g <= 1) { n.state = rel ? 'relearn' : 'learn'; n.step = 0; n.gap = GAP[g]; n.due = now + (g === 0 ? 10 : 20) * MIN; } // tilbake etter et antall andre kort
+    else if (g === 2) grad(rel ? Math.max(1, c.ivl) : 1);
+    else grad(rel ? Math.max(2, c.ivl + 1) : 4);
+  } else {
+    const ivl = Math.max(1, c.ivl);
+    if (g === 0) { n.lapses++; n.ease = Math.max(1.3, n.ease - .2); n.state = 'relearn'; n.step = 0; n.ivl = 1; n.gap = GAP[0]; n.due = now + 10 * MIN; }
+    else if (g === 1) { n.ease = Math.max(1.3, n.ease - .15); grad(Math.max(ivl + 1, ivl * 1.2)); }
+    else if (g === 2) grad(Math.max(ivl + 1, ivl * n.ease));
+    else { n.ease += .15; grad(Math.max(ivl + 2, ivl * n.ease * 1.3)); }
+  }
+  return n;
+}
+function fmtDelay(ms) {
+  const m = Math.round(ms / MIN);
+  if (m < 60) return `${Math.max(1, m)} min`;
+  const d = Math.round(ms / DAY); if (d < 1) return `${Math.round(m / 60)} t`;
+  return `${d} d`;
+}
+function stateLabel(c) {
+  ensureSrs(c);
+  const when = c.due <= Date.now() ? 'nå' : 'om ' + fmtDelay(c.due - Date.now());
+  if (c.state === 'new') return '<span class="st st-new">Ny</span>';
+  if (isLearn(c)) return `<span class="st st-learn">Lærer</span> <span class="muted">neste ${when}</span>`;
+  return `<span class="st ${c.ivl >= 4 ? 'st-good' : 'st-rev'}">${c.ivl >= 4 ? 'Sitter godt' : 'Repeteres'}</span> <span class="muted">neste ${when} · ${c.lapses || 0} bom</span>`;
+}
+
+/* ---------- innstillinger ---------- */
+function renderSettings() {
+  $('#setExam').value = S.settings.examDate || '';
+  $('#setNew').value = S.settings.newPerDay ?? 20;
+}
+async function saveSettings() {
+  S.settings.examDate = $('#setExam').value || '';
+  S.settings.newPerDay = Math.max(0, Math.min(500, Number($('#setNew').value) || 0));
+  await store.saveSettings(); renderStats();
+}
+$('#setExam').onchange = saveSettings; $('#setNew').onchange = saveSettings;
+
+/* ---------- Øv ---------- */
+let session = null;
+const inEmne = x => { const e = $('#ovEmne').value, g = $('#ovGruppe').value, s = srcById(x.sid); return (!e || s.emne === e) && (!g || groupOf(s) === g); };
+function fillOvGroups() { const sel = $('#ovGruppe'), v = sel.value, gs = groups($('#ovEmne').value); sel.innerHTML = '<option value="">Alle grupper</option>' + gs.map(g => `<option>${esc(g)}</option>`).join(''); sel.value = gs.includes(v) ? v : ''; }
+const newToday = () => allCards().filter(x => x.c.firstDay === today()).length;
+function todayQueue() {
+  const list = allCards().filter(x => !x.c.flag && inEmne(x)).map(x => (ensureSrs(x.c), x));
+  const end = new Date(); end.setHours(23, 59, 59, 999);
+  const learn = list.filter(x => isLearn(x.c)), rev = list.filter(x => x.c.state === 'review' && x.c.due <= end.getTime());
+  const left = Math.max(0, (S.settings.newPerDay ?? 20) - newToday()), nw = list.filter(x => x.c.state === 'new').sort((a, b) => wOf(b.c) - wOf(a.c)).slice(0, left);
+  return { learn, rev, nw, all: list };
+}
+function renderStats() {
+  const q = todayQueue(), all = q.all;
+  const good = all.filter(x => x.c.state === 'review' && x.c.ivl >= 4).length, core = all.filter(x => isCore(x.c)), coreGood = core.filter(x => x.c.state === 'review' && x.c.ivl >= 4).length;
+  const ex = S.settings?.examDate, days = ex ? Math.ceil((Date.parse(ex + 'T00:00') - Date.now()) / DAY) : null;
+  $('#stats').innerHTML = all.length
+    ? `<span><b class="c-new">${q.nw.length}</b> nye</span><span><b class="c-learn">${q.learn.filter(x => x.c.due <= Date.now() + AHEAD).length}</b> lærer</span><span><b class="c-rev">${q.rev.length}</b> til repetisjon</span><span><b>${all.filter(x => x.c.state !== 'new').length}</b> av ${all.length} sett minst én gang</span><span><b>${good}</b> av ${all.length} sitter godt</span>${core.length ? `<span><b>${coreGood}</b> av ${core.length} viktige sitter godt</span>` : ''}${days !== null && days >= 0 ? `<span><b>${days}</b> dager til eksamen</span>` : ''}`
+    : '';
+}
+$('#ovEmne').onchange = () => { session = null; fillOvGroups(); renderStats(); renderStage(); };
+$('#ovGruppe').onchange = () => { session = null; renderStats(); renderStage(); };
+$('#start').onclick = () => {
+  const mode = $('#ovMode').value, q = todayQueue();
+  let queue;
+  if (mode === 'due') queue = [...q.rev.sort(() => Math.random() - .5), ...q.nw];
+  else if (mode === 'core') queue = q.all.filter(x => !isLearn(x.c) && isCore(x.c)).sort(() => Math.random() - .5);
+  else if (mode === 'all') queue = q.all.filter(x => !isLearn(x.c)).sort(() => Math.random() - .5);
+  else queue = q.all.filter(x => !isLearn(x.c)).sort((a, b) => (b.c.lapses || 0) - (a.c.lapses || 0) || (a.c.ease || 2.5) - (b.c.ease || 2.5) || (a.c.ivl || 0) - (b.c.ivl || 0)).slice(0, 40);
+  const pool = new Map([...q.learn, ...queue].map(x => [x.c.id, x]));
+  session = { queue, pool, done: 0, again: 0, cur: null, gapAt: new Map(), last: null, mode };
+  renderStage();
+  if (innerWidth < 1000) $('#stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); // på mobil: rett til kortet
+};
+function nextCard() { // kort du øver på kommer tilbake etter et antall andre kort, ikke etter minutter
+  const now = Date.now(), at = x => session.gapAt.has(x.c.id) ? session.gapAt.get(x.c.id) : (x.c.due <= now ? -1 : Infinity);
+  const learning = [...session.pool.values()].filter(x => isLearn(x.c) && !x.c.flag).sort((a, b) => at(a) - at(b) || a.c.due - b.c.due);
+  const ready = learning.find(x => at(x) <= session.done); if (ready) return (session.last = ready.c.id, ready);
+  while (session.queue.length) { // hopp over kort som er besvart på en annen enhet i mellomtiden
+    const x = session.queue.shift(); if (x.c.flag || isLearn(x.c) || !session.pool.has(x.c.id)) continue;
+    if (session.mode === 'due' && x.c.state !== 'new' && x.c.due > now + AHEAD) continue;
+    if (session.mode === 'due' && x.c.state === 'new' && x.c.firstDay) continue;
+    return (session.last = x.c.id, x);
+  }
+  const rest = learning.filter(x => at(x) !== Infinity || session.gapAt.has(x.c.id));
+  const pick = rest.find(x => x.c.id !== session.last) || rest[0] || learning.find(x => x.c.due <= now + AHEAD) || null;
+  if (pick) session.last = pick.c.id;
+  return pick;
+}
+function renderStage() {
+  const el = $('#stage');
+  if (!session) {
+    const n = allCards().length;
+    el.innerHTML = `<div class="empty">${n ? 'Velg emne og trykk «Start økt».' : 'Ingen kort ennå. Gå til <b>Kilder</b>, legg inn tekst og trykk «Lag spørsmål».'}</div>`;
+    return;
+  }
+  const cur = session.cur = nextCard();
+  if (!cur) {
+    const later = [...session.pool.values()].filter(x => isLearn(x.c)).sort((a, b) => a.c.due - b.c.due)[0];
+    const next = allCards().filter(x => !x.c.flag && x.c.state !== 'new' && x.c.due > Date.now()).sort((a, b) => a.c.due - b.c.due)[0];
+    el.innerHTML = `<div class="empty"><h2 style="color:var(--ink);font-size:24px;margin-bottom:8px">${session.done ? 'Ferdig for nå' : 'Ingen kort å øve på nå'}</h2>
+      ${session.done ? `<p>${session.done} svar, ${session.again} ganger «Igjen».</p>` : ''}
+      ${later ? `<p>Kort du lærer kommer tilbake om ${fmtDelay(later.c.due - Date.now())}.</p>` : next ? `<p>Neste repetisjon om ${fmtDelay(next.c.due - Date.now())}. Velg «Øv ekstra» for å øve likevel.</p>` : ''}</div>`;
+    session = null; renderStats(); return;
+  }
+  const { sid, c } = cur, s = srcById(sid);
+  const back = c.unchecked
+    ? `<div class="quote" style="border-color:var(--bad);background:var(--bad-soft)">Ikke fra kilden. Kontroller mot pensum, og slett kortet hvis det er feil.<cite>Tema fra: ${esc(s.title)}</cite></div>`
+    : `<div class="quote">«${esc(c.quote)}»<cite>${esc(s.title)}${s.ref ? ', ' + esc(s.ref) : ''}</cite></div>`;
+  const btns = [0, 1, 2, 3].map(g => { const n = schedule(c, g); return `<button class="g${g}" data-g="${g}"><b>${['Igjen', 'Vanskelig', 'Bra', 'Lett'][g]}</b><span class="ivl">${n.gap ? `etter ${n.gap} kort` : fmtDelay(n.due - Date.now())}</span></button>`; }).join('');
+  el.innerHTML = `<article class="card">
+    <div class="meta"><span class="chip">${esc(s.emne)}</span><span class="chip">${c.type === 'mc' ? 'Flervalg' : 'Spørsmålskort'}</span>${wChip(c)}${stateLabel(c).replace(/<span class="muted">.*$/, '')}${c.unchecked ? '<span class="chip" style="color:var(--bad)">Ikke fra kilden</span>' : ''}</div>
+    <div class="q">${esc(c.q)}</div>
+    ${c.type === 'mc'
+      ? `<div class="opts">${c.options.map((o, i) => `<button data-o="${i}">${esc(o)}</button>`).join('')}</div><div id="after" hidden>${c.why ? `<p class="ans" style="margin:0 0 12px">${esc(c.why)}</p>` : ''}${back}</div>`
+      : `<button class="pri" id="show" style="align-self:flex-start">Vis svar <span class="small">(mellomrom)</span></button><div id="after" hidden><p class="ans" style="margin:0 0 12px">${esc(c.a)}</p>${back}</div>`}
+    <div class="grade" id="grade" hidden>${btns}</div>
+    <div class="foot"><button class="link bad" id="del">Slett kortet</button><span class="small muted" id="left">${session.queue.length} igjen i køen</span></div>
+  </article>`;
+  $('#del').onclick = e => {
+    const b = e.currentTarget;
+    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Trykk igjen for å slette'; return; }
+    S.cards[sid] = S.cards[sid].filter(x => x.id !== c.id); session.pool.delete(c.id); store.saveCards(sid); refreshCounts(); renderStats(); renderStage();
+  };
+  el.querySelectorAll('#grade button').forEach(b => b.onclick = () => grade(cur, Number(b.dataset.g)));
+  if (c.type === 'mc') {
+    el.querySelectorAll('.opts button').forEach(b => b.onclick = () => {
+      const pick = Number(b.dataset.o), right = pick === c.correct;
+      el.querySelectorAll('.opts button').forEach(x => { x.disabled = true; if (Number(x.dataset.o) === c.correct) x.classList.add('right'); });
+      if (!right) b.classList.add('wrong');
+      $('#after').hidden = false; $('#grade').hidden = false;
+      if (!right) el.querySelectorAll('#grade button').forEach(x => { if (x.dataset.g !== '0') x.disabled = true; });
+    });
+  } else {
+    $('#show').onclick = () => { $('#show').hidden = true; $('#after').hidden = false; $('#grade').hidden = false; };
+  }
+}
+function grade(cur, g) {
+  const c = cur.c, n = schedule(c, g), gap = n.gap; delete n.gap;
+  if (c.state === 'new') c.firstDay = today();
+  Object.assign(c, n); c._p = Date.now();
+  if (gap) session.gapAt.set(c.id, session.done + 1 + gap); else session.gapAt.delete(c.id); c.reps = (c.reps || 0) + 1; c.seen = (c.seen || 0) + 1; if (g >= 2) c.right = (c.right || 0) + 1;
+  session.done++; if (g === 0) session.again++;
+  if (isLearn(c)) session.pool.set(c.id, cur); else session.pool.delete(c.id);
+  store.saveCards(cur.sid); refreshCounts(); renderStats(); renderStage();
+}
+document.addEventListener('keydown', e => {
+  if ($('#v-ov').hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
+  const show = $('#show'), gr = $('#grade');
+  if (e.key === ' ' && show && !show.hidden) { e.preventDefault(); show.click(); return; }
+  if (!gr || gr.hidden) return;
+  if (e.key === ' ') { e.preventDefault(); (gr.querySelector('.g2:not(:disabled)') || gr.querySelector('.g0')).click(); return; }
+  if (['1', '2', '3', '4'].includes(e.key)) { const b = gr.querySelectorAll('button')[Number(e.key) - 1]; if (!b.disabled) b.click(); }
+});
+
+/* ---------- Eksamenstrening ---------- */
+const TYPES = { case: 'Pasientcase', kort: 'Kortsvarsoppgaver', drofting: 'Drøfting', eksamen: 'Prøveeksamen' };
+const ALL = '__alle', PICK = '__velg', MULTI = 'multi', EXAM_SECS = 4 * 3600;
+let ekCtl = null, cur = null, timerId = null;
+const allTasks = () => Object.entries(S.tasks).flatMap(([sid, l]) => sid === MULTI || srcById(sid) ? l.map(t => ({ sid, t })) : []);
+const GONE = { title: '(kilden er slettet)', ref: '', emne: '' };
+const taskSrc = (sid, t) => sid === MULTI ? { emne: t.emne, title: `${t.kilder?.length || 0} kilder`, ref: '' } : srcById(sid) || GONE;
+const fSrc = (f, sid, t) => (f.sid ? srcById(f.sid) : sid === MULTI ? null : srcById(sid)) || GONE;
+function fillEkSources() {
+  const emne = $('#ekEmne').value, list = S.sources.filter(s => isPensum(s) && (!emne || s.emne === emne));
+  const sel = $('#ekSrc'), v = sel.value;
+  const gs = [...new Set(list.map(groupOf))].sort((a, b) => a.localeCompare(b, 'nb'));
+  const one = gs.map(g => `<optgroup label="${esc(g)}">${list.filter(s => groupOf(s) === g).sort((x, y) => x.title.localeCompare(y.title, 'nb', { numeric: true })).map(s => `<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('')}</optgroup>`).join('');
+  sel.innerHTML = list.length ? `<optgroup label="Flere kilder"><option value="${ALL}">Hele emnet (alle kilder)</option><option value="${PICK}">Velg kilder …</option></optgroup>${one}` : '<option value="">Ingen pensumkilder</option>';
+  if ([ALL, PICK].includes(v) || list.some(s => s.id === v)) sel.value = v;
+  const checked = new Set([...document.querySelectorAll('#ekPickList input:checked')].map(x => x.value));
+  $('#ekPickList').innerHTML = gs.map(g => `<div class="small" style="margin-top:6px"><b>${esc(g)}</b></div>` + list.filter(s => groupOf(s) === g).sort((x, y) => x.title.localeCompare(y.title, 'nb', { numeric: true })).map(s => `<label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--ink);font-size:15px"><input type="checkbox" value="${esc(s.id)}"${checked.has(s.id) ? ' checked' : ''}>${esc(s.title)}</label>`).join('')).join('');
+  fillEkParts();
+}
+function fillEkParts() {
+  const exam = $('#ekType').value === 'eksamen';
+  $('#ekSrc').disabled = exam;
+  $('#ekPick').hidden = exam || $('#ekSrc').value !== PICK;
+  if (!$('#ekPick').hidden) $('#ekPick').open = true;
+}
+function pickTaskPart(s) { const ps = partsOf(s), used = i => (S.tasks[s.id] || []).filter(t => (t.part || 0) === i).length; let best = 0; ps.forEach((_, i) => { if (used(i) < used(best)) best = i; }); return best; }
+$('#ekEmne').onchange = () => { fillEkSources(); renderEkList(); renderProfile(); };
+$('#ekSrc').onchange = fillEkParts; $('#ekType').onchange = fillEkParts;
+function renderEks() { fillEkSources(); renderEkList(); renderProfile(); }
+function lastScore(t) { const a = t.attempts?.at(-1); return a ? (a.est ? `ca. ${a.est.p} av ${a.est.max} poeng` : `${a.dekket} av ${a.total} punkter`) : 'ikke besvart'; }
+function renderEkList() {
+  const emne = $('#ekEmne').value;
+  const list = allTasks().filter(x => !emne || taskSrc(x.sid, x.t).emne === emne).sort((a, b) => b.t.created - a.t.created);
+  $('#ekList').innerHTML = list.length ? list.map(({ sid, t }) => `<li data-sid="${esc(sid)}" data-tid="${esc(t.id)}">
+      <span><b>${esc(t.tittel)}</b><br><span class="small muted">${TYPES[t.type] || ''} · ${esc(taskSrc(sid, t).title)} · ${t.attempts?.length || 0} forsøk · sist: ${lastScore(t)}</span></span>
+      <span class="actions" style="margin:0"><button data-a="open">Åpne</button><button data-a="del">Slett</button></span></li>`).join('')
+    : '<li class="muted">Ingen oppgaver ennå. Velg kilde og trykk «Lag oppgave».</li>';
+}
+$('#ekList').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const li = b.closest('li'), sid = li.dataset.sid, tid = li.dataset.tid;
+  if (b.dataset.a === 'open') openTask(sid, tid);
+  if (b.dataset.a === 'del') {
+    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Trykk igjen'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Slett'; } }, 3500); return; }
+    S.tasks[sid] = S.tasks[sid].filter(t => t.id !== tid); store.saveTasks(sid);
+    if (cur?.t.id === tid) { cur = null; clearInterval(timerId); $('#ekWork').innerHTML = ''; }
+    renderEkList();
+  }
+};
+function styleExamples(emne, max = 5000) {
+  const ex = S.sources.filter(s => s.kind === 'eksamen' && s.emne === emne);
+  if (!ex.length) return '';
+  const per = Math.floor(max / ex.length);
+  const txt = ex.map(s => s.text.slice(0, per)).join('\n\n---\n\n');
+  return `\n\nTIDLIGERE EKSAMENSOPPGAVER I EMNET. Bruk dem BARE som mal for form, lengde, oppbygning, poengfordeling og ordlyd. Ikke hent faglig innhold herfra:\n<eksempler>\n${txt}\n</eksempler>`;
+}
+/* utdrag fra flere kilder: temaene eksamen spør om først, så spredning over kildene */
+function chunkPool(emne, ids) {
+  const out = [];
+  for (const s of S.sources) {
+    if (!isPensum(s) || s.emne !== emne || (ids && !ids.includes(s.id))) continue;
+    splitParts(s.text, 1400).forEach((t, i) => { if (words(t).length > 200) out.push({ s, i, t, w: ' ' + words(t) + ' ' }); });
+  }
+  return out;
+}
+const stemsOf = txt => words(txt).split(' ').filter(w => w.length > 3 && !STOP.has(w)).map(w => w.length > 6 ? w.slice(0, 6) : w);
+function chunksFor(emne, ids, max, perSrc = 2) {
+  const pool = chunkPool(emne, ids); if (!pool.length) return [];
+  const prof = profileOf(emne), shuffle = a => a.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const themes = prof ? [...prof.items].sort((a, b) => b.datoer.length - a.datoer.length || b.poeng - a.poeng) : [];
+  const pickThemes = ids ? themes : [...shuffle(themes.slice(0, 10)).slice(0, Math.min(5, themes.length)), ...shuffle(themes.slice(10)).slice(0, 2)];
+  const got = [], per = new Map(), has = new Set();
+  const take = c => { const k = c.s.id + ':' + c.i; if (has.has(k) || (per.get(c.s.id) || 0) >= perSrc || got.length >= max) return false; has.add(k); per.set(c.s.id, (per.get(c.s.id) || 0) + 1); got.push(c); return true; };
+  for (const th of pickThemes) {
+    const st = stemsOf(th.tema); if (!st.length) continue;
+    const sc = pool.map(c => ({ c, n: st.reduce((a, w) => a + (c.w.includes(' ' + w) ? 1 + Math.min(c.w.split(' ' + w).length - 2, 3) * .3 : 0), 0) })).filter(x => x.n).sort((a, b) => b.n - a.n);
+    let k = 0; for (const x of sc) { if (k >= 2) break; if (take(x.c)) k++; }
+  }
+  for (const c of shuffle(pool)) { if (got.length >= max) break; take(c); }
+  return got;
+}
+const ctxOf = t => (t.ctx || []).map(r => { const s = srcById(r.sid); const x = s && splitParts(s.text, 1400)[r.i]; return x ? { s, t: x } : null; }).filter(Boolean);
+const utdrag = cs => cs.map((c, k) => `<utdrag id="U${k + 1}" kilde="${c.s.title.replace(/"/g, "'")}">\n${c.t}\n</utdrag>`).join('\n');
+function verifyFasit(all, dels, cs) { // hvert punkt må ha et ordrett sitat fra et av utdragene
+  return all.map(f => {
+    const sitat = String(f?.sitat || ''); if (!f?.punkt || !sitat) return null;
+    const c = cs[Number(String(f.kilde || '').replace(/\D/g, '')) - 1];
+    const hit = c && quoteFound(sitat, c.t) ? c : cs.find(x => quoteFound(sitat, x.t));
+    return hit ? { del: Math.min(Math.max(1, Number(f.del) || 1), Math.max(1, dels)), punkt: String(f.punkt), sitat, sid: hit.s.id } : null;
+  }).filter(Boolean);
+}
+$('#ekStop').onclick = () => ekCtl?.abort();
+$('#ekGo').onclick = async () => {
+  const st = $('#ekStatus'), type = $('#ekType').value, v = $('#ekSrc').value, emne = $('#ekEmne').value || subjects()[0];
+  if (!sample) { st.textContent = 'Claude er ikke tilgjengelig i denne visningen.'; return; }
+  if (type === 'eksamen') return makeExam(emne);
+  if (v === ALL || v === PICK) {
+    const ids = v === PICK ? [...document.querySelectorAll('#ekPickList input:checked')].map(x => x.value) : null;
+    if (ids && ids.length < 2) { st.textContent = 'Kryss av minst to kilder, eller velg «Hele emnet».'; $('#ekPick').open = true; return; }
+    return makeMulti(emne, ids, type);
+  }
+  const s = srcById(v);
+  if (!s) { st.textContent = 'Velg en pensumkilde først.'; return; }
+  const parts = splitParts(s.text, 9000), pi = pickTaskPart(s), part = parts[pi] || parts[0];
+  const prompt = `Du lager én eksamensoppgave til en sykepleiestudent i emnet «${s.emne}». Eksamen er en skriftlig skoleeksamen.
+
+Oppgavetype: ${HOW[type]}
+
+REGLER:
+- Alt faglig innhold (symptomer, tegn, observasjoner, tiltak, grenseverdier, behandling, begrunnelser) skal komme fra teksten mellom <kilde> og </kilde>. Ikke bruk egen kunnskap.
+${s.kind === 'sensor' ? `- Teksten er en sensorveiledning til en tidligere eksamen. Du kan bruke eller tilpasse caset og oppgavene der. Fasitpunktene skal bygge på det sensorveiledningen forventer.
+` : ''}- Case-opplysninger (alder, hendelse, målinger) skal være realistiske og passe med det teksten beskriver. Står det et case i teksten, kan du bruke eller tilpasse det. Finn ikke på diagnoser, prøvesvar eller tiltak som teksten ikke dekker.
+- Formuler oppgaven slik en eksamen gjør. Ikke vis til teksten («ifølge teksten», «i forelesningen» o.l.).${PRIO_RULE(s.emne)}
+- Lag en fasit: 4–12 punkter et godt svar bør inneholde. Hvert punkt skal ha "del" (nummeret på deloppgaven), "punkt" (kort, faglig formulert) og "sitat": 8–40 ord kopiert ORDRETT fra teksten som viser at punktet er riktig. Punkter med sitat som ikke finnes ordrett i teksten blir kastet maskinelt.
+- Norsk bokmål.
+
+Svar bare med JSON:
+{"tittel":"kort tittel","oppgave":"casetekst eller innledning","deloppgaver":["…","…"],"fasit":[{"del":1,"punkt":"…","sitat":"…"}]}${styleExamples(s.emne)}${priorities(s.emne)}
+
+<kilde tittel="${s.title.replace(/"/g, "'")}">
+${part}
+</kilde>`;
+  await runGen(st, 'Claude lager oppgave og fasit. Dette tar gjerne 30–90 sekunder…', async signal => {
+    const r = await sample.json(prompt, { signal, cache: false });
+    const dels = (Array.isArray(r?.deloppgaver) ? r.deloppgaver : []).map(String).filter(Boolean);
+    const all = Array.isArray(r?.fasit) ? r.fasit : [];
+    const fasit = verifyFasit(all, dels.length, [{ s, t: s.text }]).map(({ sid, ...f }) => f);
+    if (!r?.oppgave || fasit.length < 3) { st.textContent = `Oppgaven ble forkastet: bare ${fasit.length} fasitpunkter hadde sitat som fantes i teksten. Prøv igjen, eller velg en annen kilde.`; return; }
+    const t = { id: newId(), type, tittel: String(r.tittel || TYPES[type]).slice(0, 120), oppgave: String(r.oppgave), deloppgaver: dels, fasit, part: pi, created: Date.now(), attempts: [] };
+    (S.tasks[s.id] = S.tasks[s.id] || []).push(t); store.saveTasks(s.id);
+    st.textContent = `Oppgave laget med ${fasit.length} fasitpunkter.` + (all.length > fasit.length ? ` ${all.length - fasit.length} punkt ble kastet fordi sitatet ikke fantes i teksten.` : '');
+    renderEkList(); openTask(s.id, t.id);
+  });
+};
+const HOW = { case: 'Et kort pasientcase (5–12 linjer: hvem pasienten er, hva som har skjedd, relevante observasjoner og målinger) med 2–4 deloppgaver, f.eks. vurdering etter ABCDE, hovedproblem, observasjoner, prioriterte sykepleietiltak og begrunnelser.',
+  kort: '3–5 selvstendige kortsvarsoppgaver som hver kan besvares på 5–10 setninger.',
+  drofting: 'Én drøftingsoppgave med en kort innledning, og 1–3 deloppgaver som ber studenten forklare, begrunne og drøfte.' };
+const PRIO_RULE = emne => introFor(emne).length || profileOf(emne) ? `
+- Bruk <prioritering> til å velge tema og form: prioriter temaer som går igjen på tidligere eksamener og som utdragene dekker. Ta utgangspunkt i sykdommer, tilstander, legemidler, undersøkelser og verktøy som er nevnt der, la deloppgavene svare til læringsutbyttene, og start hver deloppgave med et verb fra taksonomien der (f.eks. Nevn, Beskriv, Forklar, Tilpass, Vurder). Varier nivået, og la minst én deloppgave kreve at studenten bruker caset.` : '';
+async function runGen(st, msg, fn) {
+  ekCtl = new AbortController(); $('#ekGo').disabled = true; $('#ekStop').hidden = false; st.textContent = msg;
+  try { await fn(ekCtl.signal); } catch (e) { st.textContent = errText(e); }
+  finally { $('#ekGo').disabled = false; $('#ekStop').hidden = true; }
+}
+function saveMulti(st, r, all, fasit, cs, extra) {
+  const t = { id: newId(), multi: true, emne: cs[0].s.emne, kilder: [...new Set(fasit.map(f => f.sid))], ctx: cs.map(c => ({ sid: c.s.id, i: c.i })), tittel: String(r.tittel || TYPES[extra.type]).slice(0, 120), fasit, created: Date.now(), attempts: [], ...extra };
+  (S.tasks[MULTI] = S.tasks[MULTI] || []).push(t); store.saveTasks(MULTI);
+  st.textContent = `${TYPES[t.type]} laget med ${fasit.length} fasitpunkter fra ${t.kilder.length} kilder.` + (all.length > fasit.length ? ` ${all.length - fasit.length} punkt ble kastet fordi sitatet ikke fantes ordrett i kildene.` : '');
+  renderEkList(); openTask(MULTI, t.id);
+}
+async function makeMulti(emne, ids, type) {
+  const st = $('#ekStatus'), cs = chunksFor(emne, ids, 10, ids ? 3 : 2);
+  if (cs.length < 2) { st.textContent = 'Fant for lite tekst i kildene du valgte.'; return; }
+  const prompt = `Du lager én eksamensoppgave til en sykepleiestudent i emnet «${emne}». Eksamen er en skriftlig skoleeksamen. Oppgaven skal bygge på flere av utdragene under, slik en ekte eksamen knytter sammen flere temaer rundt samme pasient.
+
+Oppgavetype: ${HOW[type]}
+
+REGLER:
+- Alt faglig innhold (symptomer, tegn, observasjoner, tiltak, grenseverdier, behandling, begrunnelser) skal komme fra utdragene (<utdrag>). Ikke bruk egen kunnskap. Bruk minst tre ulike utdrag.
+- Utdrag fra sensorveiledninger kan brukes som fagstoff, og caset der kan brukes eller tilpasses.
+- Case-opplysninger skal være realistiske og passe med det utdragene beskriver. Finn ikke på diagnoser, prøvesvar eller tiltak som utdragene ikke dekker.
+- Formuler oppgaven slik en eksamen gjør. Ikke vis til utdragene, kildene eller forelesninger.${PRIO_RULE(emne)}
+- Lag en fasit: 5–14 punkter et godt svar bør inneholde. Hvert punkt skal ha "del" (nummeret på deloppgaven), "punkt" (kort, faglig formulert), "kilde" (id-en til utdraget, f.eks. "U3") og "sitat": 8–40 ord kopiert ORDRETT fra det utdraget som viser at punktet er riktig. Punkter med sitat som ikke finnes ordrett, blir kastet maskinelt.
+- Norsk bokmål.
+
+Svar bare med JSON:
+{"tittel":"kort tittel","oppgave":"casetekst eller innledning","deloppgaver":["…","…"],"fasit":[{"del":1,"punkt":"…","kilde":"U1","sitat":"…"}]}${styleExamples(emne)}${priorities(emne)}
+
+${utdrag(cs)}`;
+  await runGen(st, `Claude lager oppgave fra ${new Set(cs.map(c => c.s.id)).size} kilder. Dette tar gjerne 30–90 sekunder…`, async signal => {
+    const r = await sample.json(prompt, { signal, cache: false });
+    const dels = (Array.isArray(r?.deloppgaver) ? r.deloppgaver : []).map(String).filter(Boolean);
+    const all = Array.isArray(r?.fasit) ? r.fasit : [], fasit = verifyFasit(all, dels.length, cs);
+    if (!r?.oppgave || fasit.length < 3) { st.textContent = `Oppgaven ble forkastet: bare ${fasit.length} fasitpunkter hadde sitat som fantes i kildene. Prøv igjen.`; return; }
+    saveMulti(st, r, all, fasit, cs, { type, oppgave: String(r.oppgave), deloppgaver: dels });
+  });
+}
+async function makeExam(emne) {
+  const st = $('#ekStatus'), cs = chunksFor(emne, null, 22, 2);
+  if (cs.length < 6) { st.textContent = 'Det er for lite pensum i emnet til en prøveeksamen.'; return; }
+  const prof = profileOf(emne);
+  const prompt = `Du lager en full prøveeksamen til sykepleiestudenter i emnet «${emne}». Eksamen er en skriftlig skoleeksamen på 4 timer, med case og tilhørende spørsmål.
+
+OPPBYGNING:
+- Følg oppbygningen i de tidligere eksamensoppgavene under <eksempler> så tett som mulig: antall deler, hvilke typer temaer hver del har, hvordan caset utvikler seg, typen spørsmål og poengfordelingen. Til sammen 100 poeng.${prof ? `
+- Prioriter temaene som går igjen på tidligere eksamener (se <prioritering>), men bare der utdragene dekker dem.` : ''}
+- Hver del har en casetekst ("case") og 3–6 oppgaver med poeng. Caset kan utvikle seg fra del til del. En oppgave som ikke handler om caset, skal starte med «(uavhengig av caset)».
+- Start hver oppgave med et verb fra taksonomien (Nevn, Beskriv, Forklar, Tilpass, Vurder …).
+
+REGLER:
+- Alt faglig innhold skal komme fra utdragene (<utdrag>). Ikke bruk egen kunnskap, og ikke hent faglig innhold fra <eksempler>. Lag ikke oppgaver om noe utdragene ikke dekker.
+- Utdrag fra sensorveiledninger kan brukes som fagstoff.
+- Case-opplysninger skal være realistiske og passe med det utdragene beskriver.
+- Lag en fasit: 2–4 punkter per oppgave. Hvert punkt har "del" (oppgavens nummer, fortløpende gjennom hele eksamen: 1, 2, 3 …), "punkt", "kilde" (f.eks. "U3") og "sitat": 8–40 ord kopiert ORDRETT fra det utdraget. Punkter med sitat som ikke finnes ordrett, blir kastet maskinelt.
+- Norsk bokmål.
+
+Svar bare med JSON:
+{"tittel":"…","deler":[{"tittel":"Del 1","case":"…","oppgaver":[{"tekst":"…","poeng":6}]}],"fasit":[{"del":1,"punkt":"…","kilde":"U1","sitat":"…"}]}${styleExamples(emne, 9000)}${priorities(emne)}
+
+${utdrag(cs)}`;
+  await runGen(st, `Claude lager en prøveeksamen fra ${new Set(cs.map(c => c.s.id)).size} kilder. Dette kan ta 2–4 minutter…`, async signal => {
+    const r = await sample.json(prompt, { signal, cache: false });
+    const deler = (Array.isArray(r?.deler) ? r.deler : []).map(d => ({ tittel: String(d?.tittel || ''), case: String(d?.case || ''), oppgaver: (Array.isArray(d?.oppgaver) ? d.oppgaver : []).map(o => ({ tekst: String(o?.tekst || o || ''), poeng: Math.max(0, Number(o?.poeng) || 0) })).filter(o => o.tekst) })).filter(d => d.oppgaver.length);
+    const dels = deler.flatMap(d => d.oppgaver.map(o => o.tekst)), poeng = deler.flatMap(d => d.oppgaver.map(o => o.poeng));
+    const all = Array.isArray(r?.fasit) ? r.fasit : [], fasit = verifyFasit(all, dels.length, cs);
+    if (dels.length < 6 || fasit.length < 12) { st.textContent = `Prøveeksamenen ble forkastet: ${dels.length} oppgaver og bare ${fasit.length} fasitpunkter med sitat som fantes i kildene. Prøv igjen.`; return; }
+    saveMulti(st, r, all, fasit, cs, { type: 'eksamen', oppgave: '', deloppgaver: dels, poeng, sections: deler });
+  });
+}
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const hmmss = s => `${Math.floor(s / 3600)}:${mmss(s % 3600).padStart(5, '0')}`;
+function openTask(sid, tid) {
+  const t = (S.tasks[sid] || []).find(x => x.id === tid); if (!t) return;
+  cur = { sid, t, start: Date.now() }; clearInterval(timerId);
+  const s = taskSrc(sid, t), last = t.attempts?.at(-1), exam = t.type === 'eksamen';
+  let n = 0;
+  const body = exam
+    ? t.sections.map(d => `<h3 style="font-size:20px;margin-top:18px">${esc(d.tittel)}</h3>${d.case ? `<div class="case">${esc(d.case)}</div>` : ''}<ol start="${n + 1}">${d.oppgaver.map(o => (n++, `<li>${esc(o.tekst)}${o.poeng ? ` <span class="small muted">(${o.poeng} poeng)</span>` : ''}</li>`)).join('')}</ol>`).join('')
+    : `<div class="case">${esc(t.oppgave)}</div>${t.deloppgaver.length ? `<ol>${t.deloppgaver.map(d => `<li>${esc(d)}</li>`).join('')}</ol>` : ''}`;
+  const kilder = t.multi ? `<details class="settings" style="margin:8px 0"><summary>Kilder oppgaven bygger på (${t.kilder.length})</summary><ul class="small">${t.kilder.map(id => `<li>${esc((srcById(id) || GONE).title)}</li>`).join('')}</ul></details>` : '';
+  $('#ekWork').innerHTML = `<article class="task">
+    <div class="meta"><span class="chip">${esc(s.emne)}</span><span class="chip">${TYPES[t.type] || ''}</span><span class="chip">${esc(s.title)}</span></div>
+    <h2 style="font-size:26px">${esc(t.tittel)}</h2>${kilder}
+    ${body}
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><label for="ekAns" style="margin:0">Svaret ditt</label><span class="timer" id="ekTimer" title="${exam ? 'Tid igjen av 4 timer' : 'Tid brukt'}">${exam ? hmmss(EXAM_SECS) : '0:00'}</span></div>
+    <textarea id="ekAns" style="${exam ? 'min-height:420px' : ''}" placeholder="Skriv svaret som på eksamen. Merk svarene med oppgavenummer (1, 2, 3 …).">${esc(last?.answer || '')}</textarea>
+    <div class="actions"><button class="pri" id="ekFb">Få tilbakemelding<span class="ai">Claude</span></button><button id="ekSelf">Vurder selv mot fasit</button><button id="ekStop2" hidden>Stopp</button></div>
+    <p class="status" id="ekFbStatus" aria-live="polite"></p>
+    <div id="ekResult"></div></article>`;
+  timerId = setInterval(() => {
+    const el = $('#ekTimer'); if (!el) return clearInterval(timerId);
+    const used = Math.round((Date.now() - cur.start) / 1000);
+    if (!exam) { el.textContent = mmss(used); return; }
+    const left = EXAM_SECS - used; el.textContent = left > 0 ? hmmss(left) : 'Tiden er ute';
+    el.style.color = left <= 900 ? 'var(--bad)' : '';
+  }, 1000);
+  $('#ekSelf').onclick = selfAssess; $('#ekFb').onclick = claudeFeedback;
+  $('#ekWork').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+const quoteBox = (q, s) => `<div class="quote">«${esc(q)}»<cite>${esc(s.title)}${s.ref ? ', ' + esc(s.ref) : ''}</cite></div>`;
+const GRADES = [[90, 'A'], [76, 'B'], [60, 'C'], [50, 'D'], [40, 'E'], [0, 'F']];
+function estimate(t, statuses) { // grovt anslag: andel dekkede fasitpunkter × poeng for oppgaven
+  if (!t.poeng?.length) return null;
+  const val = { dekket: 1, delvis: .5, mangler: 0 };
+  const rows = t.poeng.map((p, i) => { const idx = t.fasit.map((f, j) => f.del === i + 1 ? j : -1).filter(j => j >= 0); if (!idx.length) return null; const cov = idx.reduce((a, j) => a + val[statuses[j]], 0) / idx.length; return { nr: i + 1, p: Math.round(cov * p * 2) / 2, max: p }; });
+  const ok = rows.filter(Boolean), p = ok.reduce((a, r) => a + r.p, 0), max = ok.reduce((a, r) => a + r.max, 0);
+  if (!max) return null;
+  const pct = Math.round(p / max * 100);
+  return { rows, p: Math.round(p * 2) / 2, max, pct, letter: GRADES.find(g => pct >= g[0])[1] };
+}
+function estimateHtml(t, e) {
+  if (!e) return '';
+  const miss = e.rows.map((r, i) => r ? null : i + 1).filter(Boolean);
+  return `<div class="answer" style="margin:10px 0"><b>Grovt anslag: ${e.p} av ${e.max} poeng (${e.pct} %) – tilsvarer omtrent ${e.letter}</b>
+    <p class="small" style="margin:6px 0">Regnet som andelen fasitpunkter du dekket i hver oppgave, ganget med oppgavens poeng, og gjort om med skalaen 90 A, 76 B, 60 C, 50 D, 40 E. Dette er bare et anslag. Fasiten dekker ikke alt sensor kan gi uttelling for.${miss.length ? ` Oppgave ${miss.join(', ')} har ingen fasitpunkter og er ikke regnet med.` : ''}</p>
+    <div class="small">${e.rows.filter(Boolean).map(r => `Oppg. ${r.nr}: ${r.p}/${r.max}`).join(' · ')}</div></div>`;
+}
+function saveAttempt(statuses, extra) {
+  const { sid, t } = cur, dekket = statuses.filter(x => x === 'dekket').length + statuses.filter(x => x === 'delvis').length * .5;
+  const est = estimate(t, statuses);
+  t._t = Date.now();
+  t.attempts = [...(t.attempts || []), { date: Date.now(), answer: $('#ekAns').value, secs: Math.round((Date.now() - cur.start) / 1000), statuses, dekket, total: statuses.length, ...(est ? { est: { p: est.p, max: est.max, letter: est.letter } } : {}), ...extra }].slice(t.type === 'eksamen' ? -3 : -10);
+  store.saveTasks(sid); renderEkList();
+  return est;
+}
+const delLabel = (t, f) => t.deloppgaver.length > 1 ? `<b>${f.del}.</b> ` : '';
+function selfAssess() {
+  const { sid, t } = cur;
+  $('#ekResult').innerHTML = `<h3 style="font-size:19px">Fasit – kryss av det du fikk med</h3>
+    ${t.fasit.map((f, i) => `<div class="pt"><input type="checkbox" id="sf${i}"><label for="sf${i}" style="margin:0;color:var(--ink);font-size:16px">${delLabel(t, f)}${esc(f.punkt)}</label>${quoteBox(f.sitat, fSrc(f, sid, t))}</div>`).join('')}
+    <div class="actions"><button class="pri" id="sfSave">Lagre vurderingen</button></div><div id="sfEst"></div>`;
+  $('#sfSave').onclick = () => {
+    const st = t.fasit.map((_, i) => $('#sf' + i).checked ? 'dekket' : 'mangler'), est = saveAttempt(st, { mode: 'selv' });
+    $('#ekFbStatus').textContent = `Lagret: ${st.filter(x => x === 'dekket').length} av ${st.length} punkter.`;
+    $('#sfEst').innerHTML = estimateHtml(t, est);
+  };
+}
+async function claudeFeedback() {
+  const { sid, t } = cur, s = taskSrc(sid, t), ans = $('#ekAns').value.trim(), st = $('#ekFbStatus');
+  if (ans.length < 40) { st.textContent = 'Skriv litt mer før du ber om tilbakemelding.'; return; }
+  if (!sample) { st.textContent = 'Claude er ikke tilgjengelig i denne visningen.'; return; }
+  let pensum;
+  if (t.multi) {
+    let cs = ctxOf(t); const used = new Set(t.fasit.map(f => f.sid));
+    cs = [...cs.filter(c => used.has(c.s.id)), ...cs.filter(c => !used.has(c.s.id))];
+    let len = 0; cs = cs.filter(c => (len += c.t.length) <= (t.type === 'eksamen' ? 24000 : 14000));
+    pensum = utdrag(cs);
+  } else {
+    const src = srcById(sid);
+    pensum = `<kilde>\n${splitParts(src.text, 9000)[t.part || 0] || src.text.slice(0, 9000)}\n</kilde>`;
+  }
+  const own = new Set(t.multi ? t.kilder : [sid]);
+  const sens = retrieve([t.oppgave, ...t.deloppgaver].join(' '), s.emne, [], 40).filter(x => x.s.kind === 'sensor' && !own.has(x.s.id)).slice(0, 3);
+  const opp = t.type === 'eksamen'
+    ? t.sections.map(d => `${d.tittel}\n${d.case}`).join('\n\n') + '\n\nOPPGAVER:\n' + t.deloppgaver.map((d, i) => `${i + 1}. ${d}${t.poeng?.[i] ? ` (${t.poeng[i]} poeng)` : ''}`).join('\n')
+    : `${t.oppgave}\n${t.deloppgaver.map((d, i) => `${i + 1}. ${d}`).join('\n')}`;
+  const prompt = `Du er sensor på en skriftlig sykepleieeksamen. Vurder studentens svar BARE mot fasitpunktene, pensumteksten og eventuelle sensorveiledninger under. Ikke bruk egen kunnskap, og ikke gi karakter.
+
+1. For hvert fasitpunkt: "dekket", "delvis" eller "mangler", med en kort kommentar (én setning). Ved "delvis" eller "mangler": si hva som mangler. Godta egne formuleringer som betyr det samme.
+2. "utenfor": inntil 5 faglige påstander i svaret som pensumteksten ikke støtter. Gjengi studentens ord kort og si hvorfor det bør sjekkes. Dette betyr ikke nødvendigvis at det er feil.
+3. "helhet": 2–4 setninger om struktur, prioritering og begrunnelser, og hva som ville løftet svaret.${introFor(s.emne).length ? ' Vurder også etter vurderingskriteriene og taksonomien under <prioritering> (bruker caset aktivt, svarer på det nivået verbet ber om, tydelig fagspråk, sentralt framfor unikt).' : ''}${examRules(s.emne) ? ' Bruk også reglene fra sensorveiledningene under <prioritering> (f.eks. at helgardering ikke gir uttelling, og at alt over nivået «nevn» skal skrives som sammenhengende tekst).' : ''}
+
+Svar bare med JSON:
+{"punkter":[{"nr":1,"status":"dekket","kommentar":"…"}],"utenfor":[{"student":"…","kommentar":"…"}],"helhet":"…"}
+
+OPPGAVE:
+${opp}
+
+FASITPUNKTER:
+${t.fasit.map((f, i) => `${i + 1}. (oppgave ${f.del}) ${f.punkt}`).join('\n')}
+
+STUDENTENS SVAR:
+<svar>
+${ans}
+</svar>
+
+PENSUMTEKST:
+${pensum}${sens.length ? `
+
+UTDRAG FRA SENSORVEILEDNINGER TIL TIDLIGERE EKSAMENER (også fagstoff: en påstand i svaret som støttes her, er ikke «utenfor», og du kan bruke dem i helhetsvurderingen):
+${sens.map(x => `<sensorveiledning tittel="${x.s.title.replace(/"/g, "'")}">\n${x.t}\n</sensorveiledning>`).join('\n')}` : ''}${priorities(s.emne)}`;
+  ekCtl = new AbortController(); $('#ekFb').disabled = true; $('#ekStop2').hidden = false; $('#ekStop2').onclick = () => ekCtl.abort();
+  st.textContent = t.type === 'eksamen' ? 'Claude leser besvarelsen. Dette kan ta 1–3 minutter…' : 'Claude leser svaret ditt. Dette tar gjerne 30–60 sekunder…';
+  try {
+    const r = await sample.json(prompt, { signal: ekCtl.signal, cache: false });
+    const map = new Map((Array.isArray(r?.punkter) ? r.punkter : []).map(p => [Number(p?.nr), p]));
+    const statuses = t.fasit.map((_, i) => { const x = map.get(i + 1)?.status; return ['dekket', 'delvis', 'mangler'].includes(x) ? x : 'mangler'; });
+    const utenfor = (Array.isArray(r?.utenfor) ? r.utenfor : []).slice(0, 5).map(u => ({ student: String(u?.student || ''), kommentar: String(u?.kommentar || '') })).filter(u => u.student);
+    const res = { punkter: t.fasit.map((_, i) => ({ status: statuses[i], kommentar: String(map.get(i + 1)?.kommentar || '') })), utenfor, helhet: String(r?.helhet || '') };
+    const est = saveAttempt(statuses, { mode: 'claude', res });
+    const n = statuses.filter(x => x === 'dekket').length, h = statuses.filter(x => x === 'delvis').length;
+    st.textContent = `${n} punkter dekket, ${h} delvis, ${statuses.length - n - h} mangler.`;
+    const lab = { dekket: ['Dekket', 'b-ok'], delvis: ['Delvis', 'b-half'], mangler: ['Mangler', 'b-no'] };
+    $('#ekResult').innerHTML = `${estimateHtml(t, est)}${res.helhet ? `<p class="ans" style="margin:0 0 8px">${esc(res.helhet)}</p>` : ''}
+      ${t.fasit.map((f, i) => { const p = res.punkter[i]; return `<div class="pt"><span class="badge ${lab[p.status][1]}">${lab[p.status][0]}</span>
+        <div><b>${t.deloppgaver.length > 1 ? f.del + '. ' : ''}${esc(f.punkt)}</b>${p.kommentar ? `<div class="small" style="margin-top:2px">${esc(p.kommentar)}</div>` : ''}</div>${quoteBox(f.sitat, fSrc(f, sid, t))}</div>`; }).join('')}
+      ${utenfor.length ? `<h3 style="font-size:18px;margin-top:16px">Står ikke i pensumteksten – sjekk disse</h3><ul>${utenfor.map(u => `<li><i>«${esc(u.student)}»</i> – ${esc(u.kommentar)}</li>`).join('')}</ul>` : ''}
+      <p class="note">Tilbakemeldingen sammenligner med fasitpunktene, som er sjekket mot pensum. Vurderingen av svaret ditt er Claudes skjønn – les den kritisk.</p>`;
+  } catch (e) { st.textContent = errText(e); }
+  finally { $('#ekFb').disabled = false; $('#ekStop2').hidden = true; }
+}
+
+/* ---------- Spør pensum ---------- */
+const STOP = new Set('hvilke hvilken hvordan hvorfor eller skal kan være blir ikke også etter under mellom over noen andre denne dette disse hvis når'.split(' '));
+function retrieve(question, emne, extra = [], max = 6) {
+  const toStems = s => words(s).split(' ').filter(w => w.length > 3 && !STOP.has(w)).map(w => w.length > 6 ? w.slice(0, 6) : w);
+  const main = new Set(toStems(question)), more = new Set(extra.flatMap(toStems).filter(w => !main.has(w)));
+  const chunks = [];
+  for (const s of S.sources) {
+    if (emne && s.emne !== emne) continue;
+    if (s.kind === 'eksamen') continue;
+    splitParts(s.text, 1400).forEach(t => {
+      const n = ' ' + words(t); let score = 0;
+      const hit = (w, wt) => { const m = n.split(' ' + w).length - 1; if (m) score += wt * (1 + Math.min(m, 4) * .25); };
+      main.forEach(w => hit(w, 1)); more.forEach(w => hit(w, .6));
+      if (score) chunks.push({ s, t, score });
+    });
+  }
+  return chunks.sort((a, b) => b.score - a.score).slice(0, max);
+}
+async function searchTerms(question, signal) {
+  try {
+    const r = await sample.json(`Gi 6–12 norske søkeord for å finne pensumtekst i sykepleie som svarer på spørsmålet under: synonymer, faguttrykk, latinske/medisinske navn og vanlige forkortelser (f.eks. sjokk → sirkulasjonssvikt, hypovolemi, blødning). Bare JSON-liste med strenger.\n\nSpørsmål: ${question}`, { modelTier: 'quick', signal });
+    return Array.isArray(r) ? r.map(String).slice(0, 15) : [];
+  } catch (e) { if (e?.code === 'cancelled') throw e; return []; }
+}
+let spCtl = null;
+$('#spStop').onclick = () => spCtl?.abort();
+$('#spGo').onclick = async () => {
+  const qn = $('#spQ').value.trim(), out = $('#spOut');
+  if (!qn) return;
+  if (!S.sources.length) { out.innerHTML = '<div class="answer muted">Du har ingen kilder ennå.</div>'; return; }
+  if (!sample) { out.innerHTML = '<div class="answer warn">Claude er ikke tilgjengelig i denne visningen.</div>'; return; }
+  spCtl = new AbortController();
+  $('#spGo').disabled = true; $('#spStop').hidden = false;
+  out.innerHTML = '<div class="answer muted">Finner søkeord…</div>';
+  let hits;
+  try { hits = retrieve(qn, $('#spEmne').value, await searchTerms(qn, spCtl.signal)); }
+  catch (e) { out.innerHTML = ''; $('#spGo').disabled = false; $('#spStop').hidden = true; return; }
+  if (!hits.length) { out.innerHTML = '<div class="answer"><p class="ans" style="margin:0">Fant ingenting i kildene dine som passer til spørsmålet.</p></div>'; $('#spGo').disabled = false; $('#spStop').hidden = true; return; }
+  const ctx = hits.map((h, i) => `<utdrag id="U${i + 1}" kilde="${h.s.title.replace(/"/g, "'")}">\n${h.t}\n</utdrag>`).join('\n\n');
+  const prompt = `En sykepleiestudent stiller et spørsmål. Svar KUN ut fra utdragene under. Ikke bruk egen kunnskap, ikke legg til fakta, tall eller råd som ikke står i utdragene.
+Hvis utdragene ikke inneholder svaret, sett "funnet" til false og forklar kort hva som mangler. Hvis de bare delvis svarer, svar på den delen og si tydelig hva som ikke står der.
+Skriv svaret som en kort oppsummering delt i setninger. Hver setning skal ha ett eller flere ordrette sitater (10–40 ord, kopiert nøyaktig) fra utdragene som viser at setningen stemmer. Skriv på norsk bokmål, kort og presist.
+
+Svar med bare JSON: {"funnet":true,"setninger":[{"tekst":"én setning","sitater":[{"id":"U1","tekst":"ordrett sitat"}]}]}
+Hvis funnet er false: {"funnet":false,"svar":"kort forklaring på hva som mangler"}
+
+Spørsmål: ${qn}
+
+${ctx}`;
+  out.innerHTML = '<div class="answer muted">Leter i kildene…</div>';
+  try {
+    const r = await sample.json(prompt, { signal: spCtl.signal, cache: false });
+    const check = q => {
+      const h = hits[Number(String(q?.id || '').replace(/\D/g, '')) - 1];
+      const tekst = String(q?.tekst || '');
+      const src = h && quoteFound(tekst, h.t) ? h.s : hits.find(x => quoteFound(tekst, x.t))?.s;
+      return { tekst, src };
+    };
+    const sents = (Array.isArray(r?.setninger) ? r.setninger : []).map(x => ({ tekst: String(x?.tekst || ''), q: (Array.isArray(x?.sitater) ? x.sitater : []).map(check) })).filter(x => x.tekst);
+    const good = sents.filter(x => x.q.some(q => q.src)), weak = sents.length - good.length;
+    if (!r?.funnet) {
+      out.innerHTML = `<div class="answer"><h3 style="font-size:19px;margin-bottom:8px">Står ikke i kildene dine</h3><p class="ans" style="margin:0">${esc(r?.svar || 'Utdragene inneholder ikke svaret.')}</p></div>`;
+    } else if (!good.length) {
+      out.innerHTML = '<div class="answer warn">Claude ga et svar, men ingen av sitatene fantes ordrett i kildene. Svaret vises derfor ikke. Prøv å formulere spørsmålet annerledes.</div>';
+    } else {
+      out.innerHTML = `<div class="answer"><p class="ans" style="margin:0 0 12px">${sents.map(x => x.q.some(q => q.src) ? esc(x.tekst) : `<span class="muted" title="Fant ikke sitat i kildene">${esc(x.tekst)}*</span>`).join(' ')}</p>
+        <div style="display:grid;gap:12px">${sents.map((x, i) => `<div><div class="small" style="margin-bottom:4px"><b>${i + 1}.</b> ${esc(x.tekst)}</div>${x.q.filter(q => q.src).map(q => `<div class="quote">«${esc(q.tekst)}»<cite>${esc(q.src.title)}${q.src.ref ? ', ' + esc(q.src.ref) : ''}</cite></div>`).join('') || '<div class="small" style="color:var(--bad)">Fant ikke sitat i kildene for denne setningen – kontroller den.</div>'}</div>`).join('')}</div>
+        ${weak ? `<p class="note">* ${weak} setning${weak === 1 ? '' : 'er'} mangler sitat fra kildene. Les dem kritisk.</p>` : ''}</div>`;
+    }
+  } catch (e) { out.innerHTML = `<div class="answer warn">${esc(errText(e))}</div>`; }
+  finally { $('#spGo').disabled = false; $('#spStop').hidden = true; }
+};
+
+
+/* ---------- vektlegging: kildene i gruppen «Introduksjon» bestemmer hva som er viktig ---------- */
+const introFor = emne => S.sources.filter(s => s.kind === 'intro' && s.emne === emne).sort((a, b) => a.added - b.added);
+function introText(emne, max = 24000) { const t = introFor(emne).map(s => `### ${s.title}\n${s.text}`).join('\n\n'); return t.length > max ? t.slice(0, max) : t; }
+function hashStr(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); }
+const introHash = emne => { const t = introText(emne); return t ? hashStr(t) : ''; };
+const examFor = emne => S.sources.filter(s => (s.kind === 'eksamen' || s.kind === 'sensor') && s.emne === emne).sort((a, b) => a.added - b.added);
+const examHash = emne => { const t = examFor(emne).map(s => s.id + ':' + hashStr(s.text)).join('|'); return t ? hashStr(t) : ''; };
+const profileOf = emne => { const p = S.profiles?.[emne]; return p && p.h === examHash(emne) ? p : null; };
+const basisHash = emne => { const a = introHash(emne), b = profileOf(emne)?.h || ''; return a || b ? hashStr(a + '|' + b) : ''; };
+const wOf = c => c.w?.manual ? c.w.v : (c.w?.v || 2) + (c.w?.x ? 1 : 0);
+const isCore = c => c.w?.manual ? c.w.v === 3 : c.w?.v === 3 || !!c.w?.x;
+const W_LABEL = { 3: 'Sentralt', 2: 'Vanlig', 1: 'Perifert' };
+function wChip(c) {
+  const ex = c.w?.x && !c.w.manual ? `<span class="chip" style="color:var(--blue);border-color:var(--blue)" title="Spurt om på tidligere eksamen">Eksamen${c.w.n ? ' ' + c.w.n + '×' : ''}: ${esc(c.w.x)}</span>` : '';
+  return wChipBase(c) + ex;
+}
+function wChipBase(c) {
+  if (c.w?.v === 3) return `<span class="chip" style="color:var(--ok);border-color:var(--ok)" title="Nevnt i Introduksjon">Sentralt${c.w.t ? ': ' + esc(c.w.t) : ''}</span>`;
+  if (c.w?.v === 1) return '<span class="chip" title="Dekkes ikke av Introduksjon">Perifert</span>';
+  return '';
+}
+function wPicker(c) {
+  const cur = c.w?.manual ? String(c.w.v) : 'auto';
+  const auto = c.w && !c.w.manual ? `Automatisk: ${W_LABEL[c.w.v]}${c.w.t ? ' («' + esc(c.w.t) + '»)' : ''}${c.w.x ? ' + eksamen: ' + esc(c.w.x) : ''}` : 'Automatisk (ikke vektet ennå)';
+  return `<div class="small" style="margin-top:6px">Vekt: <select class="wSel" style="width:auto;min-height:32px;padding:2px 8px">
+    <option value="auto"${cur === 'auto' ? ' selected' : ''}>${auto}</option>
+    ${[3, 2, 1].map(v => `<option value="${v}"${cur === String(v) ? ' selected' : ''}>${W_LABEL[v]} (satt av deg)</option>`).join('')}</select></div>`;
+}
+const setW = t => { const el = $('#wStatus'); if (!el) return; el.textContent = t; el.hidden = !t; };
+let weighing = false, weighAgain = false;
+function weighJobs() {
+  const jobs = [];
+  for (const e of subjects()) {
+    const h = basisHash(e); if (!h) continue;
+    for (const s of S.sources.filter(s => s.emne === e && isPensum(s))) {
+      const todo = (S.cards[s.id] || []).filter(c => !c.flag && !c.w?.manual && c.w?.h !== h);
+      for (let i = 0; i < todo.length; i += 40) jobs.push({ e, h, s, cs: todo.slice(i, i + 40) });
+    }
+  }
+  return jobs;
+}
+async function weighAll() {
+  if (!sample || !store) return;
+  if (weighing) { weighAgain = true; return; }
+  weighing = true;
+  try {
+    do {
+      weighAgain = false;
+      for (const e of subjects()) {
+        const eh = examHash(e); if (!eh || S.profiles?.[e]?.h === eh) continue;
+        setW('Kartlegger hva tidligere eksamener og sensorveiledninger har spurt om…');
+        try { await buildProfile(e, eh); renderEks(); }
+        catch (err) {
+          if (['rate_limited', 'not_granted', 'sampling_disabled', 'session_expired', 'cancelled'].includes(err?.code)) { setW('Kartleggingen stoppet (' + errText(err) + '). Den fortsetter neste gang du åpner appen.'); return; }
+        }
+      }
+      const jobs = weighJobs(); if (!jobs.length) { setW(''); break; }
+      const total = jobs.reduce((n, j) => n + j.cs.length, 0); let done = 0, fail = 0;
+      for (const j of jobs) {
+        setW(`Vekter kortene etter det som står under Introduksjon: ${done} av ${total} kort…`);
+        try { await weighBatch(j); }
+        catch (err) {
+          if (['rate_limited', 'not_granted', 'sampling_disabled', 'session_expired', 'cancelled'].includes(err?.code)) { setW('Vektingen stoppet (' + errText(err) + '). Den fortsetter neste gang du åpner appen.'); return; }
+          fail++;
+        }
+        done += j.cs.length; renderStats();
+      }
+      setW(fail ? `${fail} runde${fail === 1 ? '' : 'r'} med vekting feilet. Prøves igjen neste gang du åpner appen.` : '');
+      if (!session) renderStage();
+      if (!openPanel || openPanel.kind === 'list') renderSources();
+      if (fail) break;
+    } while (weighAgain);
+  } finally { weighing = false; }
+}
+async function weighBatch({ e, h, s, cs }) {
+  const intro = introText(e), iw = ' ' + words(intro) + ' ', prof = profileOf(e), themes = new Map((prof?.items || []).map(t => [words(t.tema), t]));
+  const prompt = `Du hjelper en sykepleiestudent å prioritere øvingskort før eksamen i emnet «${e}». Vektleggingen skal BARE bygge på emnets egne introduksjonsdokumenter mellom <introduksjon> og </introduksjon> (læringsutbytter, lister over sykdommer, legemidler, undersøkelser og kliniske verktøy, taksonomi og eksamensinformasjon). Ikke bruk din egen oppfatning av hva som er viktig.
+
+Gi hvert kort én vekt:
+3 = Sentralt: kortet handler om noe som er nevnt ved navn i introduksjonsdokumentene (en sykdom eller tilstand, et legemiddel eller en legemiddelgruppe, en undersøkelse eller prøve, et klinisk verktøy), og tester kunnskap som læringsutbyttene ber om (årsak, symptomer og tegn, diagnostikk, prognose, behandling, sykepleie, observasjon og vurdering, tiltak, legemidler, kommunikasjon, dokumentasjon og rapportering).
+2 = Vanlig: et læringsutbytte dekker kortet, men det handler ikke om noe som er nevnt ved navn.
+1 = Perifert: verken læringsutbyttene eller listene dekker det (f.eks. ordopprinnelse, historikk, statistikk, organisering, eller detaljer i ett bestemt case uten et faglig poeng).
+
+"treff":
+- ved vekt 3: navnet slik det står ORDRETT i introduksjonsdokumentene (f.eks. "Sepsis", "Lungeemboli", "NEWS2", "Opioider", "D-dimer")
+- ved vekt 2: 3–8 ord kopiert ORDRETT fra læringsutbyttet som dekker kortet
+- ved vekt 1: tom streng
+Treff sjekkes maskinelt mot dokumentene. Treff som ikke finnes ordrett, gir lavere vekt.${prof ? `
+
+"eksamen": hvis kortet tester kunnskap som et tema under <eksamen> spør etter, skriv temanavnet nøyaktig slik det står der. Ellers tom streng. Vær streng: kortet må være nyttig for å svare på en slik eksamensoppgave, ikke bare handle om samme organ.` : ''}
+
+Svar bare med JSON:
+{"kort":[{"id":"k1","vekt":3,"treff":"Sepsis"${prof ? ',"eksamen":""' : ''}}]}
+
+<introduksjon>
+${intro || '(ingen)'}
+</introduksjon>${prof ? `
+
+TEMAER SOM ER SPURT OM PÅ TIDLIGERE EKSAMENER I EMNET (antall eksamener, poeng):
+<eksamen>
+${profileLines(prof)}
+</eksamen>` : ''}
+
+KORT fra «${s.title}»:
+${cs.map((c, i) => `k${i + 1}: ${c.q} — ${c.type === 'mc' ? (c.options?.[c.correct] || '') : (c.a || '')}`.replace(/\s+/g, ' ')).join('\n')}`;
+  const r = await sample.json(prompt, { cache: false });
+  const got = new Map((Array.isArray(r?.kort) ? r.kort : []).map(x => [String(x?.id), x]));
+  let changed = false;
+  cs.forEach((c, i) => {
+    const x = got.get('k' + (i + 1)); let v = Number(x?.vekt); if (![1, 2, 3].includes(v)) return;
+    let t = String(x?.treff || '').trim(); const ok = !!words(t) && iw.includes(' ' + words(t) + ' ');
+    if (v > 1 && !ok) { t = ''; if (v === 3) v = 2; }
+    if (v === 1) t = '';
+    c.w = { v, t: t.slice(0, 80), h };
+    const th = themes.get(words(x?.eksamen || '')); if (th) { c.w.x = th.tema; c.w.n = th.datoer.length; }
+    changed = true;
+  });
+  if (changed) store.saveCards(s.id);
+}
+function priorities(emne) { // til prompter: hva emnet selv sier er viktig
+  const t = introText(emne, 14000), prof = profileOf(emne), rules = examRules(emne); if (!t && !prof && !rules) return '';
+  return `\n\nHVA EMNET SELV SIER ER VIKTIG (bare til prioritering, ikke som faktakilde):\n<prioritering>\n${t}${prof ? `\n\n### Temaer som er spurt om på tidligere eksamener (antall eksamener, poeng)\n${profileLines(prof)}` : ''}${rules ? `\n\n### Fra tidligere eksamener og sensorveiledninger\n${rules}` : ''}\n</prioritering>`;
+}
+const profileLines = p => p.items.map(t => `- ${t.tema}: ${t.datoer.length} eksamen${t.datoer.length === 1 ? '' : 'er'}, ${t.poeng} poeng${t.nivaa.length ? ', ' + t.nivaa.join('/') : ''}`).join('\n');
+function examRules(emne) { // vurderingskriteriene ordrett fra eksamensoppgavene/sensorveiledningene
+  const out = new Set();
+  for (const s of examFor(emne)) for (const re of [/Oppgavetekniske vurderingskriterier[\s\S]{0,700}?(?=Poeng\s+Bokstav|Del\s*1\b|$)/, /Sensorveiledningen er veiledende[\s\S]{0,600}?(?=Del\s*1\b|$)/]) {
+    const m = s.text.match(re); if (m) out.add(m[0].replace(/[ \t]+/g, ' ').trim());
+  }
+  return [...out].slice(0, 2).join('\n\n');
+}
+async function buildProfile(emne, h) {
+  const all = [];
+  for (const s of examFor(emne)) {
+    const prompt = `Under er en tidligere eksamensoppgave eller sensorveiledning i emnet «${emne}». Kartlegg hva eksamen spør om.
+
+For hver oppgave og deloppgave (a, b, c …), lag ett element:
+- "tema": hovedtemaet med 1–4 ord. Bruk navnet slik det står i <introduksjon> når temaet finnes der (f.eks. "NEWS2", "ABCDE", "ISBAR", "Sepsis", "Suicidalitet"). Ellers et kort, vanlig faglig navn (f.eks. "Sjokktyper", "Syre-base-forstyrrelser", "Virkningsmekanisme legemidler"). Bruk samme navn for samme tema hver gang.
+- "nivaa": spørreordet oppgaven bruker (Nevn, Beskriv, Forklar, Vurder, Regn ut …)
+- "poeng": poengene oppgaven gir, eller 0 hvis de ikke står
+- "sitat": 6–30 ord kopiert ORDRETT fra oppgaveteksten. Sjekkes maskinelt.
+Ta ikke med selve casebeskrivelsene, forsider, litteraturlister eller adresser.
+
+"dato": eksamensdatoen slik den står i dokumentet. "dokument": "eksamen" eller "sensorveiledning".
+
+Svar bare med JSON:
+{"dato":"12.12.2025","dokument":"eksamen","oppgaver":[{"tema":"NEWS2","nivaa":"Forklar","poeng":15,"sitat":"…"}]}
+
+<introduksjon>
+${introText(emne, 8000) || '(ingen)'}
+</introduksjon>
+
+<dokument tittel="${s.title.replace(/"/g, "'")}">
+${s.text.slice(0, 40000)}
+</dokument>`;
+    const r = await sample.json(prompt, { cache: false });
+    const dato = String(r?.dato || s.title).replace(/\s+/g, '').slice(0, 20) || s.id;
+    for (const it of Array.isArray(r?.oppgaver) ? r.oppgaver : []) {
+      const tema = String(it?.tema || '').trim().slice(0, 60), sitat = String(it?.sitat || '').trim();
+      if (!tema || !quoteFound(sitat, s.text)) continue;
+      all.push({ tema, nivaa: String(it?.nivaa || '').trim().slice(0, 20), poeng: Math.max(0, Math.min(100, Number(it?.poeng) || 0)), sitat, dato, sid: s.id });
+    }
+  }
+  const map = new Map();
+  for (const it of all) {
+    const k = words(it.tema); let t = map.get(k);
+    if (!t) map.set(k, t = { tema: it.tema, byDate: {}, nivaa: new Set(), sitater: [] });
+    t.byDate[it.dato] = (t.byDate[it.dato] || {});
+    t.byDate[it.dato][it.sid] = (t.byDate[it.dato][it.sid] || 0) + it.poeng; // samme eksamen i oppgave og sensorveiledning telles én gang
+    if (it.nivaa) t.nivaa.add(it.nivaa[0].toUpperCase() + it.nivaa.slice(1).toLowerCase());
+    if (t.sitater.length < 3) t.sitater.push({ sitat: it.sitat, sid: it.sid });
+  }
+  const items = [...map.values()].map(t => ({ tema: t.tema, datoer: Object.keys(t.byDate), poeng: Object.values(t.byDate).reduce((n, d) => n + Math.max(...Object.values(d)), 0), nivaa: [...t.nivaa], sitater: t.sitater }))
+    .sort((a, b) => b.datoer.length - a.datoer.length || b.poeng - a.poeng || a.tema.localeCompare(b.tema, 'nb'));
+  S.profiles = { ...(S.profiles || {}), [emne]: { h, items, made: Date.now() } };
+  await store.saveProfiles();
+}
+function renderProfile() {
+  const box = $('#ekProfil'); if (!box) return;
+  const emne = $('#ekEmne').value || subjects()[0], p = emne && profileOf(emne);
+  if (!p) { box.hidden = true; return; }
+  const n = new Set(p.items.flatMap(t => t.datoer)).size;
+  box.hidden = false;
+  box.innerHTML = `<summary>Dette har eksamen spurt om (${n} tidligere eksamen${n === 1 ? '' : 'er'})</summary>
+    <p class="note" style="margin:8px 0">Kartlagt fra eksamensoppgavene og sensorveiledningene dine. Kort som hjelper deg med disse temaene, kommer tidligere i øvingen og er merket «Eksamen».</p>
+    <ul class="clist">${p.items.map(t => `<li><b>${esc(t.tema)}</b> <span class="small muted">· ${t.datoer.length} av ${n} eksamener · ${t.poeng} poeng${t.nivaa.length ? ' · ' + esc(t.nivaa.join(', ')) : ''}</span>
+      ${t.sitater[0] ? `<div class="small muted" style="margin-top:4px">«${esc(t.sitater[0].sitat)}» <i>– ${esc(srcById(t.sitater[0].sid)?.title || '')}</i></div>` : ''}</li>`).join('')}</ul>`;
+}
+
+/* ---------- Plan: dagsplan og dekning av listene under Introduksjon ---------- */
+const covWords = new Map(); // cache: kilde-id -> deler med ordtekst
+function covParts(s) {
+  const k = s.id + ':' + s.text.length; if (covWords.has(k)) return covWords.get(k);
+  const v = partsOf(s).map(t => ' ' + words(t) + ' '); covWords.set(k, v); return v;
+}
+const GROUP_LINE = /^(organsystem|sykdommer|utvalgte legemidler|diverse|annet|klinisk kjemisk|blodprøver|hematologi\/?|legemidler (knyttet til|ved)\b.*|sykdom(mer)? i\b.*|hjerte-karsykdommer|nevrologiske sykdommer|bildediagnostiske undersøkelser|mikrobiologiske undersøkelser|sentrale kliniske verktøy:?)$/i;
+function introLists(emne) { // punktene fra listene, gruppert under overskriftene
+  const out = [];
+  for (const s of introFor(emne)) {
+    const lines = s.text.split('\n').map(l => l.replace(/^[\s•\-–o]+/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (/^liste/i.test(s.title)) {
+      let head = s.title.replace(/^liste over\s*/i, ''); head = head[0].toUpperCase() + head.slice(1);
+      let grp = { list: s.title, head, items: [] }; out.push(grp);
+      for (const l of lines) {
+        if (/^\[side/i.test(l) || l.length > 110) continue;
+        if (GROUP_LINE.test(l) || /:\s*$/.test(l)) { grp = { list: s.title, head: l.replace(/:\s*$/, ''), items: [] }; out.push(grp); continue; }
+        if (/^sykdom(mer)?$|^\(/i.test(l)) continue;
+        if (!grp.items.includes(l)) grp.items.push(l);
+      }
+    } else { // f.eks. «Sentrale kliniske verktøy:» i introduksjonen
+      const i = lines.findIndex(l => /^sentrale kliniske verktøy/i.test(l)); if (i < 0) continue;
+      const grp = { list: s.title, head: 'Sentrale kliniske verktøy', items: [] };
+      for (const l of lines.slice(i + 1)) { if (l.length > 40 || /^hver\b/i.test(l)) break; grp.items.push(l); }
+      if (grp.items.length) out.push(grp);
+    }
+  }
+  return out.filter(g => g.items.length);
+}
+const GENERIC = new Set('og av ved i til med grad eks akutt akutte kronisk mekanisk paralytisk ustabile sentrale sirkulatoriske langsomme utvalgte'.split(' '));
+function subTerms(item) { // «Antiarytmika: β-blokkere, amiodaron» → hovedord + delord
+  let t = item.replace(/\bhypo\/hyper(\w+)/gi, 'hypo$1, hyper$1').replace(/\([^)]*\)/g, ' ');
+  const [main, rest] = t.includes(':') ? [t.split(':')[0], t.split(':').slice(1).join(':')] : [t, ''];
+  const parts = [main, ...rest.split(/,|\bog\b/)].flatMap(p => p.split(/\s*\/\s*(?=\S{6,})|,|–|-(?=\s)/)).map(p => p.replace(/^\s*(eks\.?|f\.eks\.?)\s*/i, '').trim()).filter(Boolean);
+  const terms = parts.map(p => words(p).split(' ').filter(w => w && !GENERIC.has(w) && !/^\d+$/.test(w)))
+    .filter(ws => ws.length && ws.length <= 4);
+  const good = terms.filter(ws => ws.some(w => w.length >= 6) || ws.every(w => w.length <= 4 && /[a-zæøå]/.test(w) && ws.length === 1 && w.length >= 2 && item.includes(w.toUpperCase())));
+  return (good.length ? good : terms).slice(0, 8);
+}
+const termHit = (ws, txt) => ws.every(w => w.length <= 4 ? txt.includes(' ' + w + ' ') : txt.includes(' ' + w.slice(0, Math.min(w.length, 7))));
+function coverage(emne) {
+  const cards = Object.entries(S.cards).flatMap(([sid, l]) => { const s = srcById(sid); return s && s.emne === emne ? l.filter(c => !c.flag).map(c => ({ c, t: ' ' + words([c.q, c.a, c.options?.[c.correct]].filter(Boolean).join(' ')) + ' ' })) : []; });
+  const srcs = S.sources.filter(s => isPensum(s) && s.emne === emne);
+  return introLists(emne).map(g => ({ ...g, items: g.items.map(item => {
+    const terms = subTerms(item);
+    const n = cards.filter(x => terms.some(ws => termHit(ws, x.t))).length;
+    let best = null;
+    if (n < 3) for (const s of srcs) covParts(s).forEach((p, pi) => { const sc = terms.reduce((a, ws) => a + (termHit(ws, p) ? 1 : 0), 0); if (sc && (!best || sc > best.sc)) best = { s, pi, sc }; });
+    return { item, n, best, terms };
+  }) }));
+}
+let plCtl = null;
+function renderCoverage(emne) {
+  const box = $('#plCov'), cov = coverage(emne);
+  if (!cov.length) { box.innerHTML = '<p class="muted">Fant ingen lister under Introduksjon i dette emnet. Legg inn listene (sykdommer, legemidler, undersøkelser) som kilder i gruppen «Introduksjon».</p>'; return; }
+  const all = cov.flatMap(g => g.items), ok = all.filter(x => x.n >= 3).length, few = all.filter(x => x.n && x.n < 3).length, none = all.filter(x => !x.n && x.best).length, miss = all.filter(x => !x.n && !x.best).length;
+  const lists = [...new Set(cov.map(g => g.list))];
+  box.innerHTML = `<div class="stats" style="margin-bottom:12px"><span><b>${ok}</b> godt dekket</span><span><b>${few}</b> få kort</span><span><b>${none}</b> står i kildene, ingen kort</span><span><b>${miss}</b> mangler i kildene</span></div>
+    ${lists.map(L => `<details class="settings"${L === lists[0] ? ' open' : ''}><summary>${esc(L)}</summary>${cov.filter(g => g.list === L).map(g => `
+      <div class="small" style="margin:12px 0 4px"><b>${esc(g.head)}</b></div>
+      <ul class="clist">${g.items.map(x => { const i = all.indexOf(x);
+        const badge = x.n >= 3 ? `<span class="badge b-ok">${x.n} kort</span>` : x.n ? `<span class="badge b-half">${x.n} kort – få</span>` : x.best ? '<span class="badge b-no">Ingen kort</span>' : '<span class="badge b-no">Mangler i kildene</span>';
+        const act = x.n < 3 && x.best ? `<button data-i="${i}" class="ai-btn">Lag kort<span class="ai">Claude</span></button>` : '';
+        const where = x.best ? `<span class="small muted"> · finnes i «${esc(x.best.s.title)}»</span>` : !x.n ? '<span class="small muted"> · legg inn litteratur som dekker dette</span>' : '';
+        return `<li style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span>${esc(x.item)}${where}</span><span style="display:flex;gap:8px;align-items:center">${badge}${act}</span></li>`; }).join('')}</ul>`).join('')}</details>`).join('')}`;
+  box.onclick = async e => {
+    const b = e.target.closest('button[data-i]'); if (!b) return;
+    const x = all[Number(b.dataset.i)], st = $('#plStatus');
+    if (!sample) { st.textContent = 'Claude er ikke tilgjengelig i denne visningen.'; return; }
+    plCtl?.abort(); plCtl = new AbortController(); box.querySelectorAll('button[data-i]').forEach(y => y.disabled = true);
+    st.textContent = `Lager kort om «${x.item}» fra «${x.best.s.title}»…`;
+    try {
+      const r = await genCards(x.best.s, x.best.pi, 5, 'blandet', plCtl.signal, x.item);
+      st.textContent = r.ok ? `La til ${r.ok} kort om «${x.item}». De kommer i «Dagens kort».` : `Fant ikke nok om «${x.item}» i kilden til å lage kort med ordrett sitat.`;
+      refreshCounts(); renderStats(); setTimeout(weighAll, 0);
+    } catch (err) { st.textContent = errText(err); }
+    renderCoverage(emne);
+  };
+}
+const dkey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const DOW = ['søn', 'man', 'tir', 'ons', 'tor', 'fre', 'lør'];
+function renderDays(emne) {
+  const box = $('#plDays'), ex = S.settings?.examDate;
+  if (!ex) { box.innerHTML = '<p class="muted">Sett eksamensdato under «Øv» (innstillinger) for å få en dagsplan.</p>'; return; }
+  const exam = new Date(ex + 'T00:00'), start = new Date(); start.setHours(0, 0, 0, 0);
+  const days = []; for (let d = new Date(start); d < exam; d.setDate(d.getDate() + 1)) days.push(new Date(d));
+  if (!days.length) { box.innerHTML = '<p class="muted">Eksamensdatoen er passert.</p>'; return; }
+  const cards = Object.entries(S.cards).flatMap(([sid, l]) => { const s = srcById(sid); return s && s.emne === emne ? l.filter(c => !c.flag) : []; });
+  const newLeft = cards.filter(c => c.state === 'new').length, learnDays = Math.max(1, days.length - 1);
+  const per = Math.ceil(newLeft / learnDays), doneToday = newToday();
+  const due = new Map(); for (const c of cards) if (c.state !== 'new') { const d = new Date(Math.max(c.due || 0, start.getTime())); due.set(dkey(d), (due.get(dkey(d)) || 0) + 1); }
+  const tasks = allTasks().filter(x => taskSrc(x.sid, x.t).emne === emne && x.t.type !== 'eksamen');
+  const open = [...tasks.filter(x => !x.t.attempts?.length && srcById(x.sid)?.kind === 'sensor'), ...tasks.filter(x => !x.t.attempts?.length && srcById(x.sid)?.kind !== 'sensor')];
+  const examTask = allTasks().find(x => x.t.type === 'eksamen' && x.t.emne === emne && !x.t.attempts?.length);
+  const mockIdx = Math.max(0, days.length - 2);
+  let oi = 0;
+  const rows = days.map((d, i) => {
+    const last = i === days.length - 1 && days.length > 1;
+    const nNew = last ? 0 : i === 0 ? Math.max(0, per - doneToday) : per;
+    const rev = due.get(dkey(d)) || 0;
+    let task;
+    if (i === mockIdx && days.length > 2) task = examTask ? `Prøveeksamen: «${esc(examTask.t.tittel)}» (4 timer)` : 'Prøveeksamen (4 timer): lag en under Eksamenstrening → «Prøveeksamen»';
+    else if (last) task = 'Repeter: «Øv ekstra: svakeste først» og «sentralt og eksamensstoff». Ingen nye kort.';
+    else if (open[oi]) { const x = open[oi++]; task = `Oppgave: «${esc(x.t.tittel)}»${srcById(x.sid)?.kind === 'sensor' ? ' (fra sensorveiledning)' : ''}`; }
+    else task = 'Oppgave: lag en ny fra «Hele emnet» under Eksamenstrening';
+    return `<tr><td><b>${DOW[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.</b>${i === 0 ? ' <span class="small muted">i dag</span>' : ''}</td><td>${nNew}</td><td>${rev}</td><td class="small">${task}</td></tr>`;
+  }).join('');
+  box.innerHTML = `<p class="note" style="margin-top:0">Du har <b>${newLeft}</b> kort du ikke har sett, og ${days.length} dager igjen. Planen fordeler dem på ${learnDays} dag${learnDays === 1 ? '' : 'er'} (${per} per dag), og lar siste dag før eksamen være til repetisjon. Repetisjoner er bare de som allerede er planlagt; nye kort du lærer gir flere.</p>
+    <div style="overflow-x:auto"><table class="plan" style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Dag</th><th style="text-align:left">Nye kort</th><th style="text-align:left">Repetisjoner</th><th style="text-align:left">Oppgave</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="actions"><button class="pri" id="plUse">Bruk ${per} nye kort per dag</button><span class="small muted" id="plUseSt">Nå: ${S.settings.newPerDay ?? 20} per dag</span></div>`;
+  $('#plUse').onclick = async () => { S.settings.newPerDay = per; if ($('#setNew')) $('#setNew').value = per; await store.saveSettings(); refreshCounts(); renderStats(); $('#plUseSt').textContent = `Lagret: ${per} nye kort per dag.`; };
+}
+function renderPlan() {
+  const sel = $('#plEmne'), v = sel.value, subs = subjects();
+  sel.innerHTML = subs.map(s => `<option>${esc(s)}</option>`).join(''); sel.value = subs.includes(v) ? v : subs[0] || '';
+  sel.onchange = renderPlan;
+  if (!sel.value) { $('#plDays').innerHTML = '<p class="muted">Legg inn kilder først.</p>'; $('#plCov').innerHTML = ''; return; }
+  renderDays(sel.value); renderCoverage(sel.value);
+}
+
+/* ---------- gjennomgang fra Claude: tar kort ut av øving (kan angres) og flytter kilder ---------- */
+/* ---------- ny kortstokk fra Claude: hvert kort og fasitpunkt sjekkes mot kilden før det tas inn ---------- */
+async function applyRebuilds() {
+  for (const r of (S.rebuilds || []).filter(r => !r.applied)) {
+    const s = srcById(r.sid); if (!s) continue;
+    const ih = ' ' + words(introText(s.emne)) + ' ', prof = profileOf(s.emne), h = basisHash(s.emne);
+    const themes = new Map((prof?.items || []).map(t => [words(t.tema), t]));
+    const old = S.cards[s.id] || [];
+    const keep = r.replace ? old.filter(c => !c.flag && ((c.reps || 0) > 0 || c.state !== 'new' || c.own)) : old;
+    const seen = new Set(keep.map(c => words(c.q))); let added = 0, dropped = [];
+    const fresh = [];
+    for (const it of r.cards || []) {
+      const q = String(it?.q || '').trim(), quote = String(it?.quote || '').trim(), mc = it?.type === 'mc';
+      const ok = q && quoteFound(quote, s.text) && (mc ? Array.isArray(it.options) && it.options.length === 4 && Number.isInteger(it.correct) : String(it?.a || '').trim());
+      if (!ok) { dropped.push(q.slice(0, 60)); continue; }
+      if (seen.has(words(q))) continue; seen.add(words(q));
+      const c = newCard({ type: mc ? 'mc' : 'kort', q, quote, part: 0 });
+      if (mc) { c.options = it.options.map(String); c.correct = it.correct; c.why = String(it.why || ''); } else c.a = String(it.a).trim();
+      let v = [1, 2, 3].includes(Number(it.v)) ? Number(it.v) : 2, t = String(it.t || '').trim();
+      if (v > 1 && !(words(t) && ih.includes(' ' + words(t) + ' '))) { t = ''; if (v === 3) v = 2; }
+      if (h) { c.w = { v, t: v === 1 ? '' : t, h }; const th = themes.get(words(it.x || '')); if (th) { c.w.x = th.tema; c.w.n = th.datoer.length; } }
+      fresh.push(c); added++;
+    }
+    S.cards[s.id] = [...keep, ...fresh]; store.saveCards(s.id);
+    let tAdded = 0;
+    if (r.tasks) {
+      const oldT = S.tasks[s.id] || [], keepT = r.replace ? oldT.filter(t => t.attempts?.length) : oldT;
+      const newT = [];
+      for (const t of r.tasks) {
+        const dels = (t.deloppgaver || []).map(String);
+        const fasit = (t.fasit || []).filter(f => f?.punkt && quoteFound(String(f.sitat || ''), s.text)).map(f => ({ del: Math.min(Math.max(1, Number(f.del) || 1), Math.max(1, dels.length)), punkt: String(f.punkt), sitat: String(f.sitat) }));
+        if (!t.oppgave || fasit.length < 3) { dropped.push('Oppgave: ' + String(t.tittel || '').slice(0, 50)); continue; }
+        newT.push({ id: newId(), type: t.type || 'case', tittel: String(t.tittel || 'Oppgave').slice(0, 120), oppgave: String(t.oppgave), deloppgaver: dels, fasit, part: 0, created: Date.now(), attempts: [] }); tAdded++;
+      }
+      S.tasks[s.id] = [...keepT, ...newT]; store.saveTasks(s.id);
+    }
+    const res = { kept: keep.length, removed: old.length - keep.length, added, tasks: tAdded, dropped: dropped.slice(0, 40) };
+    r.applied = true; await store.rebuildDone(r.id, res);
+  }
+}
+async function applyFixes() {
+  const f = S.fixes; if (!f || f.applied) return;
+  const touched = new Set();
+  for (const [sid, list] of Object.entries(S.cards)) for (const c of list) {
+    const why = f.flag?.[c.id]; if (why && !c.flag) { c.flag = true; c.flagReason = String(why); touched.add(sid); }
+  }
+  for (const [sid, grp] of Object.entries(f.group || {})) {
+    const i = S.sources.findIndex(s => s.id === sid); if (i < 0) continue;
+    S.sources[i] = { ...S.sources[i], gruppe: String(grp), kind: kindFor(grp, S.sources[i].title) }; await store.saveSource(S.sources[i]);
+  }
+  touched.forEach(sid => store.saveCards(sid));
+  await store.fixesApplied(); f.applied = true;
+}
+
+/* ---------- egen Mac-app ---------- */
+function drawIcon(size = 256, round = true) { // samme ikon som snarveien: to kort med en hake, blå bakgrunn
+  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), k = size / 1024;
+  g.scale(k, k);
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+  const bg = g.createLinearGradient(0, 0, 1024, 1024); bg.addColorStop(0, '#2f52f0'); bg.addColorStop(1, '#1a32b0');
+  rr(0, 0, 1024, 1024, round ? 224 : 0); g.fillStyle = bg; g.fill();
+  g.save(); g.translate(480, 580); g.rotate(-10 * Math.PI / 180); g.translate(-480, -580);
+  rr(250, 300, 460, 560, 56); g.fillStyle = 'rgba(255,255,255,.35)'; g.fill(); g.restore();
+  rr(314, 232, 460, 560, 56); g.fillStyle = '#ffffff'; g.fill();
+  rr(378, 320, 230, 30, 15); g.fillStyle = '#c9d3ff'; g.fill();
+  rr(378, 380, 330, 30, 15); g.fillStyle = '#e3e8ff'; g.fill();
+  g.strokeStyle = '#1f3fd1'; g.lineWidth = 62; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(430, 590); g.lineTo(515, 672); g.lineTo(680, 490); g.stroke();
+  return c.toDataURL('image/png');
+}
+try { // fanen i nettleseren, og «Legg til på Hjem-skjerm» når siden åpnes som egen fil
+  for (const [rel, size, round] of [['icon', 64, true], ['apple-touch-icon', 180, false]]) {
+    const l = document.createElement('link'); l.rel = rel; l.href = drawIcon(size, round); document.head.appendChild(l);
+  }
+} catch (e) {}
+async function setupDesktop(desktop) {
+  if (!desktop) return;
+  if (desktop.app?.dock) { desktop.app.dock.setIcon(drawIcon()).catch(() => {}); return; } // kjører som egen app
+  const btn = $('#appBtn');
+  const offer = state => {
+    if (state === 'opened' || state === 'cancelled') return;
+    const open = state === 'installed' && desktop.install.open;
+    if (!open && state !== 'available') { btn.hidden = true; return; }
+    btn.hidden = false; btn.textContent = open ? 'Åpne Mac-appen' : 'Installer som Mac-app';
+    btn.onclick = () => desktop.install[open ? 'open' : 'request']().then(offer, () => {});
+  };
+  try { offer(await desktop.install.state()); } catch (e) {}
+}
+
+/* ---------- Overføring mellom Claude-versjonen og mobilappen (GitHub) ---------- */
+const MOBILE_URL = 'https://dittverksted.github.io/ovebanken/';
+const IS_CLAUDE = !!window.claude;
+const fmtTime = t => { const d = new Date(t); return `${d.getDate()}.${d.getMonth() + 1}. kl. ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function packForMobile() { // alt mobilen trenger; den store pensumteksten blir igjen (sitatene ligger i kortene)
+  return JSON.stringify({ app: 'Øvebanken', type: 'til-mobil', laget: Date.now(),
+    sources: S.sources.map(s => s.kind === 'pensum' ? { ...s, text: '' } : s), cards: S.cards, tasks: S.tasks, profiles: S.profiles,
+    settings: { examDate: S.settings.examDate, newPerDay: S.settings.newPerDay } });
+}
+function packFromMobile() { // bare fremgang og oppgavesvar
+  const cards = {}, tasks = {};
+  for (const [sid, l] of Object.entries(S.cards)) { const x = l.filter(c => c._p).map(c => { const o = { id: c.id, _p: c._p }; for (const k of PROG) if (k in c) o[k] = c[k]; return o; }); if (x.length) cards[sid] = x; }
+  for (const [sid, l] of Object.entries(S.tasks)) { const x = l.filter(t => t.attempts?.length).map(t => ({ id: t.id, _t: t._t || 0, attempts: t.attempts })); if (x.length) tasks[sid] = x; }
+  return JSON.stringify({ app: 'Øvebanken', type: 'fra-mobil', laget: Date.now(), cards, tasks });
+}
+function mergeAttempts(a = [], b = []) { const m = new Map(); for (const x of [...a, ...b]) if (x?.date) m.set(x.date, x); return [...m.values()].sort((x, y) => x.date - y.date).slice(-10); }
+async function mergeIn(v) {
+  const fromPc = v.type === 'til-mobil';
+  if (IS_CLAUDE && fromPc) throw new Error('Dette er fila til mobilappen. Les den inn i mobilappen.');
+  if (!IS_CLAUDE && !fromPc) throw new Error('Dette er en fil med fremgang fra mobilen. Les den inn i Claude-versjonen.');
+  const r = { nye: 0, frem: 0, borte: 0, svar: 0 };
+  if (fromPc) {
+    const ids = new Set();
+    for (const s of v.sources || []) {
+      if (!s?.id || typeof s.title !== 'string') continue; ids.add(s.id);
+      const have = srcById(s.id), clean = { ...s, text: String(s.text || '') };
+      if (have) { if (have.text && !clean.text) clean.text = have.text; Object.assign(have, clean); } else S.sources.push(clean);
+    }
+    for (let i = S.sources.length - 1; i >= 0; i--) if (!ids.has(S.sources[i].id)) { const id = S.sources[i].id; S.sources.splice(i, 1); delete S.cards[id]; delete S.tasks[id]; }
+    S.sources.sort((a, b) => b.added - a.added);
+    if (v.profiles) S.profiles = v.profiles;
+    if (v.settings) for (const k of ['examDate', 'newPerDay']) if (v.settings[k] != null) S.settings[k] = v.settings[k];
+  }
+  for (const [sid, list] of Object.entries(v.cards || {})) {
+    if (!Array.isArray(list) || !srcById(sid)) continue;
+    const local = S.cards[sid] = S.cards[sid] || [], byId = new Map(local.map(c => [c.id, c]));
+    for (const x of list) {
+      if (!x?.id) continue; const l = byId.get(x.id);
+      if (!l) { if (fromPc && x.q) { local.push(JSON.parse(JSON.stringify(x))); r.nye++; } continue; }
+      if ((x._p || 0) > (l._p || 0)) { for (const k of PROG) { if (k in x) l[k] = x[k]; else delete l[k]; } l._p = x._p; r.frem++; }
+      if (fromPc) for (const [k, val] of Object.entries(x)) if (!PROG.has(k) && k !== '_p') l[k] = JSON.parse(JSON.stringify(val));
+    }
+    if (fromPc) { const keep = new Set(list.map(c => c.id)); for (let i = local.length - 1; i >= 0; i--) if (!keep.has(local[i].id)) { local.splice(i, 1); r.borte++; } }
+    store.saveCards(sid);
+  }
+  if (fromPc) for (const sid of Object.keys(S.cards)) if (!(sid in (v.cards || {}))) delete S.cards[sid];
+  for (const [sid, list] of Object.entries(v.tasks || {})) {
+    if (!Array.isArray(list) || (sid !== MULTI && !srcById(sid))) continue;
+    const local = S.tasks[sid] = S.tasks[sid] || [], byId = new Map(local.map(t => [t.id, t]));
+    for (const x of list) {
+      if (!x?.id) continue; const l = byId.get(x.id);
+      if (!l) { if (fromPc && Array.isArray(x.fasit)) local.push(JSON.parse(JSON.stringify(x))); continue; }
+      const before = l.attempts?.length || 0;
+      if (fromPc) { const att = l.attempts; Object.assign(l, JSON.parse(JSON.stringify(x))); l.attempts = mergeAttempts(att, x.attempts); }
+      else l.attempts = mergeAttempts(l.attempts, x.attempts);
+      if ((l.attempts?.length || 0) > before) { r.svar += l.attempts.length - before; l._t = Date.now(); }
+    }
+    if (fromPc) { const keep = new Set(list.map(t => t.id)); for (let i = local.length - 1; i >= 0; i--) if (!keep.has(local[i].id)) local.splice(i, 1); }
+    store.saveTasks(sid);
+  }
+  S.settings.lastImport = Date.now();
+  await store.saveSettings();
+  if (!IS_CLAUDE && store.save) store.save();
+  session = null; renderAll(); renderXfer();
+  return r;
+}
+async function shareOrSave(filename, data, info) {
+  if (!IS_CLAUDE) { // mobilappen: del-arket (AirDrop, Filer, e-post) der det finnes
+    try {
+      const file = new File([data], filename, { type: 'application/json' });
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Øvebanken' }); info.textContent = 'Fila er sendt. Les den inn i Claude-versjonen.'; return; }
+    } catch (e) { if (e?.name === 'AbortError') { info.textContent = 'Avbrutt.'; return; } }
+  }
+  await saveFile(filename, data, info);
+}
+function renderXfer() {
+  const box = $('#xferBody'); if (!box) return;
+  const last = S.settings.lastImport ? `<p class="small muted" style="margin:6px 0 0">Sist lest inn: ${fmtTime(S.settings.lastImport)}</p>` : '';
+  box.innerHTML = IS_CLAUDE ? `
+    <p class="small" style="margin:8px 0">Øv på mobilen i en egen app, også uten nett: <a href="${MOBILE_URL}" target="_blank" rel="noopener">${MOBILE_URL.replace('https://', '')}</a>. Kortene flyttes med en fil, og fremgangen hentes tilbake på samme måte.</p>
+    <div class="actions" style="margin:0"><button id="xOut">Last ned fil til mobilappen</button><label class="btnlike" for="xIn">Les inn fremgang fra mobilen</label><input id="xIn" type="file" accept=".json,application/json" hidden></div>
+    <p class="status" id="xInfo" aria-live="polite"></p>${last}`
+    : `${S.sources.length ? '' : '<p class="small" style="margin:8px 0">Appen er tom. Åpne Øvebanken i Claude, last ned «fil til mobilappen» og les den inn her.</p>'}
+    <div class="actions" style="margin:8px 0 0"><label class="btnlike pri" for="xIn">Hent kort fra Claude</label><input id="xIn" type="file" accept=".json,application/json" hidden><button id="xOut">Send fremgang til Claude</button></div>
+    <p class="status" id="xInfo" aria-live="polite"></p>${last}`;
+  $('#xfer summary').textContent = IS_CLAUDE ? 'Mobilappen' : 'Hent kort og send fremgang';
+  const info = $('#xInfo');
+  $('#xOut').onclick = () => IS_CLAUDE ? shareOrSave(`ovebanken-til-mobil-${stamp()}.json`, packForMobile(), info) : shareOrSave(`ovebanken-fremgang-${stamp()}.json`, packFromMobile(), info);
+  $('#xIn').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const v = JSON.parse(await f.text()); if (v?.app !== 'Øvebanken' || !v.type) throw new Error('Fila er ikke fra Øvebanken.');
+      const r = await mergeIn(v);
+      $('#xInfo').textContent = v.type === 'til-mobil'
+        ? `Ferdig: ${S.sources.length} kilder, ${allCards().length} kort${r.nye ? ` (${r.nye} nye)` : ''}. ${r.frem ? `${r.frem} kort hadde nyere fremgang fra Claude.` : ''}`
+        : `Ferdig: fremgang på ${r.frem} kort og ${r.svar} nye oppgavesvar hentet fra mobilen.`;
+    } catch (err) { $('#xInfo').textContent = err?.message || 'Kunne ikke lese fila.'; }
+    e.target.value = '';
+  };
+  if (!IS_CLAUDE && !S.sources.length) $('#xfer').open = true;
+}
+
+/* ---------- oppstart ---------- */
+renderAll();
+async function prepare() { // etter lasting: kildetyper, rettelser og nye kortsett
+  for (const x of S.sources) if (x.gruppe || /sensor/i.test(x.title)) x.kind = kindFor(x.gruppe, x.title);
+  try { await applyFixes(); } catch (e) {}
+  try { await applyRebuilds(); } catch (e) { console.error(e); }
+}
+let syncing = false, lastSync = Date.now(), baseStore = '';
+async function sync(auto = false) {
+  if (syncing || !store) return; syncing = true;
+  const btn = $('#syncBtn'); btn.disabled = true; btn.textContent = 'Synkroniserer…';
+  const keep = cur ? { sid: cur.sid, tid: cur.t.id, start: cur.start, ans: $('#ekAns')?.value } : null;
+  const tab = document.querySelector('nav button[aria-selected=true]')?.dataset.tab || 'ov';
+  try {
+    await store.flush(); // ikke mist noe du nettopp har gjort
+    const fresh = { sources: [], cards: {}, tasks: {}, profiles: {}, fixes: undefined, rebuilds: undefined };
+    const old = { ...S }; Object.assign(S, fresh);
+    try { await store.load(); } catch (e) { Object.assign(S, old); throw e; }
+    await prepare();
+    if (session) session = null;
+    covWords.clear();
+    renderAll(); showTab(tab);
+    if (keep && (S.tasks[keep.sid] || []).some(t => t.id === keep.tid)) {
+      openTask(keep.sid, keep.tid); cur.start = keep.start; if (keep.ans != null) $('#ekAns').value = keep.ans;
+    } else if (keep) { cur = null; clearInterval(timerId); $('#ekWork').innerHTML = ''; }
+    const nc = allCards().length, nt = allTasks().length, t = new Date();
+    lastSync = Date.now();
+    setStore(`${baseStore} · synkronisert ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')} (${S.sources.length} kilder, ${nc} kort, ${nt} oppgaver)`);
+  } catch (e) { if (!auto) setStore(`${baseStore} · kunne ikke synkronisere, prøv igjen`); console.error(e); }
+  finally { syncing = false; btn.disabled = false; btn.textContent = 'Synkroniser'; }
+}
+$('#syncBtn').onclick = () => sync();
+(() => { // «Mer» på mobil viser kilder, Spør pensum og plan; valget huskes på denne enheten
+  const set = on => { document.body.classList.toggle('allfn', on); $('#moreBtn').setAttribute('aria-pressed', on); $('#moreBtn').textContent = on ? '‹ Mindre' : 'Mer ›'; try { localStorage.setItem('ob-allfn', on ? '1' : ''); } catch (e) {} };
+  let on = false; try { on = localStorage.getItem('ob-allfn') === '1'; } catch (e) {}
+  set(on);
+  $('#moreBtn').onclick = () => {
+    const nxt = !document.body.classList.contains('allfn'); set(nxt);
+    const t = document.querySelector('nav button[aria-selected=true]')?.dataset.tab;
+    if (!nxt && innerWidth <= 760 && ['kilder', 'spor', 'plan'].includes(t)) showTab('ov');
+  };
+})();
+document.addEventListener('visibilitychange', () => { // hent nytt automatisk når du kommer tilbake, men ikke midt i en økt eller oppgave
+  if (document.visibilityState === 'visible' && Date.now() - lastSync > 5 * 6e4 && !session && !cur) sync(true);
+});
+(async () => {
+  const cl = window.claude;
+  const [db, user, smp, dl] = cl ? await Promise.all(['db', 'user', 'sample', 'downloads'].map(n => cl.use(n).catch(() => null))) : [null, null, null, null];
+  sample = smp; downloads = dl;
+  let uid = null; try { uid = user ? await user.id() : null; } catch (e) {}
+  let canWrite = null; try { canWrite = user?.can ? await user.can('data.write') : null; } catch (e) {}
+  if (db && uid && canWrite === false) {
+    store = localStore; await store.load();
+    setStore('Lagres i denne nettleseren (du har bare lesetilgang til appen)');
+  } else if (db && uid) {
+    store = dbStore(db, uid);
+    const timer = setTimeout(() => setStore('Lagringen svarer ikke ennå…'), 10000);
+    try { await store.load(); setStore('Lagres automatisk og privat i Claude-kontoen din'); }
+    catch (e) { store = localStore; await store.load(); setStore('Lagres bare i denne nettleseren'); }
+    clearTimeout(timer);
+  } else { store = localStore; await store.load(); setStore('Lagres bare i denne nettleseren'); }
+  if (cl) setupDesktop(await cl.use('desktop').catch(() => null));
+  if (!cl) document.body.classList.add('noclaude');
+  if (!cl) setStore('Frittstående: lagres i denne nettleseren. Ta sikkerhetskopi jevnlig.');
+  else if (!sample) setStore($('#store').textContent + ' · Claude utilgjengelig her');
+  baseStore = $('#store').textContent;
+  await prepare();
+  renderAll();
+  if (!S.sources.length && IS_CLAUDE) showTab('kilder');
+})();
+}
+</script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body>
+</html>

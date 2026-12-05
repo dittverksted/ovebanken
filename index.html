@@ -2222,8 +2222,13 @@ const synkOn = () => IS_CLAUDE ? !!(mcpNs && S.synk?.db) : !!koblingOf();
 const keyParts = k => { const i = k.indexOf(':', k.startsWith('pc:') ? 3 : 0); return [k.slice(0, i), k.slice(i + 1)]; };
 function koblingKode() { return S.synk?.url && S.synk?.key ? btoa(unescape(encodeURIComponent(JSON.stringify({ u: S.synk.url, k: S.synk.key })))) : ''; }
 function lesKoblingskode(txt) {
-  const raw = String(txt || '').trim().replace(/^.*#kobling=/, '');
-  const v = JSON.parse(decodeURIComponent(escape(atob(raw))));
+  const raw = String(txt || '').trim().replace(/^.*#kobling=/, '').replace(/\s+/g, '');
+  let v = null;
+  try { v = JSON.parse(decodeURIComponent(escape(atob(raw)))); } catch (e) {
+    const old = koblingOf(); // bare selve nøkkelen limt inn: behold adressen og bytt nøkkelen
+    if (old && /^[A-Za-z0-9_-]{16,}$/.test(raw)) v = { u: old.u, k: raw };
+    else throw new Error('Det ser ikke ut som en koblingskode. Trykk «Kopier koblingskode» i Claude-versjonen og lim inn den.');
+  }
   if (!/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/])/.test(v?.u || '') || !v?.k) throw new Error('Koblingskoden er ikke gyldig.');
   lsSet('ob-kobling', { u: v.u, k: v.k }); lsSet('ob-seen', {}); lsSet('ob-pushed', {});
 }

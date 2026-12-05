@@ -823,8 +823,8 @@ function openPanelFor(id, kind, keep) {
   if (kind === 'list') {
     const cs = [...(S.cards[id] || [])].sort((a, b) => (b.flag - a.flag));
     slot.innerHTML = `<div class="panel">${cs.length ? `<ul class="clist">${cs.map(c => `<li data-cid="${esc(c.id)}" class="${c.flag ? 'flag' : ''}">
-      <b>${esc(c.q)}</b>
-      <div class="small" style="margin-top:4px">${c.type === 'mc' ? 'Riktig: ' + esc(c.options[c.correct]) : esc(c.a)}</div>
+      <b>${esc(tx(c.q))}</b>
+      <div class="small" style="margin-top:4px">${c.type === 'mc' ? 'Riktig: ' + esc(tx(c.options[c.correct])) : esc(tx(c.a))}</div>
       <div class="small muted" style="margin-top:4px">${c.unchecked ? '<span style="color:var(--bad)">Ikke fra kilden – kontroller</span>' : '«' + esc(c.quote) + '»'}</div>
       ${!c.flag && isPensum(s) ? wPicker(c) : ''}
       ${c.flag ? `<div class="small" style="margin-top:4px;color:var(--bad)">Tatt ut av øving${c.flagReason ? ': ' + esc(c.flagReason) : ''}</div>` : `<div class="small" style="margin-top:4px">${stateLabel(c)}</div>`}
@@ -1273,10 +1273,10 @@ function renderStage() {
   const btns = [0, 1, 2, 3].map(g => { const n = schedule(c, g); return `<button class="g${g}" data-g="${g}"><b>${['Igjen', 'Vanskelig', 'Bra', 'Lett'][g]}</b><span class="ivl">${n.gap ? `etter ${n.gap} kort` : fmtDelay(n.due - Date.now())}</span></button>`; }).join('');
   el.innerHTML = `${fbar(false)}<article class="card">
     <div class="meta"><span class="chip">${esc(s.emne)}</span><span class="chip">${c.type === 'mc' ? 'Flervalg' : 'Spørsmålskort'}</span>${wChip(c)}${stateLabel(c).replace(/<span class="muted">.*$/, '')}${c.unchecked ? '<span class="chip" style="color:var(--bad)">Ikke fra kilden</span>' : ''}</div>
-    <div class="q">${esc(c.q)}</div>
+    <div class="q">${esc(tx(c.q))}</div>
     ${c.type === 'mc'
-      ? `<div class="opts">${c.options.map((o, i) => `<button data-o="${i}">${esc(o)}</button>`).join('')}</div><div id="after" hidden>${c.why ? `<p class="ans" style="margin:0 0 12px">${esc(c.why)}</p>` : ''}${back}</div>`
-      : `<button class="pri" id="show" style="align-self:flex-start">Vis svar <span class="small">(mellomrom)</span></button><div id="after" hidden><p class="ans" style="margin:0 0 12px">${esc(c.a)}</p>${back}</div>`}
+      ? `<div class="opts">${c.options.map((o, i) => `<button data-o="${i}">${esc(tx(o))}</button>`).join('')}</div><div id="after" hidden>${c.why ? `<p class="ans" style="margin:0 0 12px">${esc(tx(c.why))}</p>` : ''}${back}</div>`
+      : `<button class="pri" id="show" style="align-self:flex-start">Vis svar <span class="small">(mellomrom)</span></button><div id="after" hidden><p class="ans" style="margin:0 0 12px">${esc(tx(c.a))}</p>${back}</div>`}
     <div class="grade" id="grade" hidden>${btns}</div>
     <div class="foot"><button class="link bad" id="del">Slett kortet</button><span class="small muted" id="left">${session.queue.length} igjen i køen</span></div>
   </article>`;
@@ -1530,6 +1530,7 @@ const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const hmmss = s => `${Math.floor(s / 3600)}:${mmss(s % 3600).padStart(5, '0')}`;
 function openTask(sid, tid) {
   const t = (S.tasks[sid] || []).find(x => x.id === tid); if (!t) return;
+  termTask(t);
   cur = { sid, t, start: Date.now() }; clearInterval(timerId);
   const s = taskSrc(sid, t), last = t.attempts?.at(-1), exam = t.type === 'eksamen';
   let n = 0;
@@ -1700,7 +1701,7 @@ $('#spGo').onclick = async () => {
   const ctx = hits.map((h, i) => `<utdrag id="U${i + 1}" kilde="${h.s.title.replace(/"/g, "'")}">\n${h.t}\n</utdrag>`).join('\n\n');
   const prompt = `En sykepleiestudent stiller et spørsmål. Svar KUN ut fra utdragene under. Ikke bruk egen kunnskap, ikke legg til fakta, tall eller råd som ikke står i utdragene.
 Hvis utdragene ikke inneholder svaret, sett "funnet" til false og forklar kort hva som mangler. Hvis de bare delvis svarer, svar på den delen og si tydelig hva som ikke står der.
-Skriv svaret som en kort oppsummering delt i setninger. Hver setning skal ha ett eller flere ordrette sitater (10–40 ord, kopiert nøyaktig) fra utdragene som viser at setningen stemmer. Skriv på norsk bokmål, kort og presist.
+Skriv svaret som en kort oppsummering delt i setninger. Hver setning skal ha ett eller flere ordrette sitater (10–40 ord, kopiert nøyaktig) fra utdragene som viser at setningen stemmer. Skriv på norsk bokmål, kort og presist.${TERM_RULE}
 
 Svar med bare JSON: {"funnet":true,"setninger":[{"tekst":"én setning","sitater":[{"id":"U1","tekst":"ordrett sitat"}]}]}
 Hvis funnet er false: {"funnet":false,"svar":"kort forklaring på hva som mangler"}
@@ -1717,7 +1718,7 @@ ${ctx}`;
       const src = h && quoteFound(tekst, h.t) ? h.s : hits.find(x => quoteFound(tekst, x.t))?.s;
       return { tekst, src };
     };
-    const sents = (Array.isArray(r?.setninger) ? r.setninger : []).map(x => ({ tekst: String(x?.tekst || ''), q: (Array.isArray(x?.sitater) ? x.sitater : []).map(check) })).filter(x => x.tekst);
+    const sents = (Array.isArray(r?.setninger) ? r.setninger : []).map(x => ({ tekst: tx(String(x?.tekst || '')), q: (Array.isArray(x?.sitater) ? x.sitater : []).map(check) })).filter(x => x.tekst);
     const good = sents.filter(x => x.q.some(q => q.src)), weak = sents.length - good.length;
     if (!r?.funnet) {
       out.innerHTML = `<div class="answer"><h3 style="font-size:19px;margin-bottom:8px">Står ikke i kildene dine</h3><p class="ans" style="margin:0">${esc(r?.svar || 'Utdragene inneholder ikke svaret.')}</p></div>`;
@@ -1852,9 +1853,25 @@ ${cs.map((c, i) => `k${i + 1}: ${c.q} — ${c.type === 'mc' ? (c.options?.[c.cor
   });
   if (changed) store.saveCards(s.id);
 }
+/* ordvalg du har bedt om; ordrette sitater fra kildene står likevel som i kilden */
+const TERMS = [[/\b([Ss])tabil[te]?\s+(sideleie\w*)/g, (m, s, w) => s === 'S' ? w[0].toUpperCase() + w.slice(1) : w]];
+const TERM_RULE = '\n\nORDVALG: Skriv «sideleie», aldri «stabilt sideleie». Ordrette sitater skal likevel stå nøyaktig som i kilden.';
+const tx = v => typeof v === 'string' ? TERMS.reduce((a, [re, f]) => a.replace(re, f), v) : v;
+function termTask(t) {
+  for (const k of ['tittel', 'oppgave']) t[k] = tx(t[k]);
+  if (Array.isArray(t.deloppgaver)) t.deloppgaver = t.deloppgaver.map(tx);
+  for (const d of t.sections || []) { d.tittel = tx(d.tittel); d.case = tx(d.case); for (const o of d.oppgaver || []) o.tekst = tx(o.tekst); }
+  for (const f of t.fasit || []) f.punkt = tx(f.punkt);
+}
+async function applyTerms() { // én gang: rett ordvalget i kort og oppgaver som allerede finnes
+  const VER = 't1'; if (S.settings.termsVer === VER) return;
+  for (const [sid, l] of Object.entries(S.cards)) { let ch = false; for (const c of l) { for (const k of ['q', 'a', 'why']) { const v = tx(c[k]); if (v !== c[k]) { c[k] = v; ch = true; } } if (Array.isArray(c.options)) { const o = c.options.map(tx); if (o.join('\n') !== c.options.join('\n')) { c.options = o; ch = true; } } } if (ch) store.saveCards(sid); }
+  for (const [sid, l] of Object.entries(S.tasks)) { const before = JSON.stringify(l); l.forEach(termTask); if (JSON.stringify(l) !== before) store.saveTasks(sid); }
+  S.settings.termsVer = VER; await store.saveSettings();
+}
 function priorities(emne) { // til prompter: hva emnet selv sier er viktig
-  const t = introText(emne, 14000), prof = profileOf(emne), rules = examRules(emne); if (!t && !prof && !rules) return '';
-  return `\n\nHVA EMNET SELV SIER ER VIKTIG (bare til prioritering, ikke som faktakilde):\n<prioritering>\n${t}${prof ? `\n\n### Temaer som er spurt om på tidligere eksamener (antall eksamener, poeng)\n${profileLines(prof)}` : ''}${rules ? `\n\n### Fra tidligere eksamener og sensorveiledninger\n${rules}` : ''}\n</prioritering>`;
+  const t = introText(emne, 14000), prof = profileOf(emne), rules = examRules(emne); if (!t && !prof && !rules) return TERM_RULE;
+  return TERM_RULE + `\n\nHVA EMNET SELV SIER ER VIKTIG (bare til prioritering, ikke som faktakilde):\n<prioritering>\n${t}${prof ? `\n\n### Temaer som er spurt om på tidligere eksamener (antall eksamener, poeng)\n${profileLines(prof)}` : ''}${rules ? `\n\n### Fra tidligere eksamener og sensorveiledninger\n${rules}` : ''}\n</prioritering>`;
 }
 const profileLines = p => p.items.map(t => `- ${t.tema}: ${t.datoer.length} eksamen${t.datoer.length === 1 ? '' : 'er'}, ${t.poeng} poeng${t.nivaa.length ? ', ' + t.nivaa.join('/') : ''}`).join('\n');
 function examRules(emne) { // vurderingskriteriene ordrett fra eksamensoppgavene/sensorveiledningene
@@ -2373,6 +2390,7 @@ async function prepare() { // etter lasting: kildetyper, rettelser og nye kortse
   for (const x of S.sources) if (x.gruppe || /sensor/i.test(x.title)) x.kind = kindFor(x.gruppe, x.title);
   try { await applyFixes(); } catch (e) {}
   try { await applyRebuilds(); } catch (e) { console.error(e); }
+  try { await applyTerms(); } catch (e) { console.error(e); }
 }
 let syncing = false, lastSync = Date.now(), baseStore = '';
 async function sync(auto = false) {

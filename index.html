@@ -37,12 +37,29 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
 main.wrap{padding-top:28px;padding-bottom:64px}
 nav button{white-space:nowrap;flex:none}
 nav{scrollbar-width:none}
+/* meny som i Claude: knapper med ikon, den valgte fylt ut; på stor skjerm en sidekolonne */
+nav{display:flex;gap:6px;overflow-x:auto;padding:6px 0 12px}
+nav button{display:inline-flex;align-items:center;gap:8px;border:1px solid transparent;border-radius:12px;background:none;color:var(--mute);font-weight:600;padding:0 14px;min-height:42px;transition:background .15s,color .15s}
+nav button svg{width:18px;height:18px;flex:none}
+nav button:hover{background:var(--panel);color:var(--ink)}
+nav button[aria-selected=true]{background:var(--blue-soft);color:var(--blue)}
+nav button[aria-selected=true] .count{background:var(--bg);color:var(--blue)}
+nav button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(min-width:1000px){
-  header .wrap{display:grid;grid-template-columns:auto 1fr auto;align-items:end;column-gap:40px}
+  body{padding-left:264px}
+  header{position:fixed;inset:0 auto 0 0;width:264px;border-bottom:0!important;border-right:1px solid var(--line);background:var(--panel);overflow-y:auto;z-index:5}
+  header .wrap{display:flex;flex-direction:column;min-height:100%;padding:0 14px!important;max-width:none}
   header .top{display:contents}
-  header .top h1{grid-column:1;grid-row:1;padding:18px 0 12px}
-  header .top>span{grid-column:3;grid-row:1;align-self:center;padding:10px 0}
-  header nav{grid-column:2;grid-row:1}
+  header .top h1{order:0;font-size:22px!important;padding:22px 8px 14px}
+  header .brand .logo{width:32px!important;height:32px!important;border-radius:8px}
+  header nav{order:1;flex-direction:column;overflow:visible;gap:2px;padding:4px 0}
+  header nav button{width:100%;justify-content:flex-start;font-size:15px}
+  header nav button .count{margin-left:auto}
+  nav button[aria-selected=true]{background:var(--bg);box-shadow:0 1px 2px light-dark(rgba(20,30,80,.12),rgba(0,0,0,.5));color:var(--ink)}
+  nav button[aria-selected=true] svg{color:var(--blue)}
+  nav button[aria-selected=true] .count{background:var(--blue-soft)}
+  header .top>span{order:3;margin-top:auto;padding:18px 8px 22px;flex-direction:column;align-items:stretch!important;gap:10px!important;border-top:1px solid var(--line)}
+  header .top>span button{width:100%}
 }
 @media(min-width:1000px){
   .split{grid-template-columns:minmax(300px,340px) minmax(0,1fr);gap:clamp(32px,3.5vw,56px);align-items:start}
@@ -71,9 +88,6 @@ header{border-bottom:1px solid var(--line)}
 .top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;padding:22px 0 10px}
 .top h1{font-size:30px}
 .brand{display:flex;align-items:center;gap:12px}.brand .logo{width:38px;height:38px;flex:none;border-radius:9px;box-shadow:0 4px 14px -6px rgba(26,50,176,.6)}
-nav{display:flex;gap:4px;overflow-x:auto}
-nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mute);font-weight:700}
-nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--blue)}
 .count{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--panel);font-size:13px}
 </style>
 <header>
@@ -83,12 +97,12 @@ nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--blue)}
       <span style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center"><span id="store" class="small muted">Kobler til lagring…</span><button id="syncBtn" style="min-height:34px;padding:0 12px;font-size:14px" title="Hent det nyeste fra lagringen: kilder, kort, oppgaver og innstillinger">Synkroniser</button><button id="appBtn" hidden></button></span>
     </div>
     <nav role="tablist">
-      <button role="tab" data-tab="ov" aria-selected="true">Øv<span class="count" id="nDue">0</span></button>
-      <button role="tab" data-tab="eks" aria-selected="false">Eksamenstrening</button>
-      <button role="tab" data-tab="kilder" aria-selected="false">Kilder<span class="count" id="nSrc">0</span></button>
-      <button role="tab" data-tab="spor" aria-selected="false">Spør pensum</button>
-      <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
-      <button id="moreBtn" class="mobile-only" type="button" aria-pressed="false">Mer ›</button>
+      <button role="tab" data-tab="ov" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/></svg>Øv<span class="count" id="nDue">0</span></button>
+      <button role="tab" data-tab="eks" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 14l2 2 4-4"/></svg>Eksamenstrening</button>
+      <button role="tab" data-tab="kilder" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Kilder<span class="count" id="nSrc">0</span></button>
+      <button role="tab" data-tab="spor" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5M12 16.5h.01"/></svg>Spør pensum</button>
+      <button role="tab" data-tab="plan" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6"/></svg>Plan</button>
+      <button id="moreBtn" class="mobile-only" type="button" aria-pressed="false">Mer</button>
     </nav>
   </div>
 </header>
@@ -123,8 +137,10 @@ table.plan th,table.plan td{padding:8px 10px;border-bottom:1px solid var(--line,
 @media(max-width:760px){
   body:not(.allfn) nav [data-tab=kilder],body:not(.allfn) nav [data-tab=spor],body:not(.allfn) nav [data-tab=plan]{display:none}
   .mobile-only{display:inline-flex}
-  #moreBtn{margin-left:auto;align-self:stretch;align-items:center;margin-top:0;margin-bottom:0;border:0;background:none;color:var(--mute);font-size:14px;padding:0 4px;min-height:44px}
-  body.allfn #moreBtn{color:var(--ink)}
+  #moreBtn{margin-left:auto}
+  body.allfn #moreBtn{background:var(--panel);color:var(--ink)}
+  nav button{padding:0 10px;font-size:15px;gap:6px}
+  nav{gap:4px}
   body:not(.allfn) .ainote,body:not(.allfn) #ekProfil,body:not(.allfn) #appBtn,body:not(.allfn) #store{display:none!important}
   body:not(.allfn) #v-ov .side details.settings:not(.xfer){display:none}
   .top{flex-direction:row!important;align-items:center;justify-content:space-between}
@@ -2365,7 +2381,7 @@ async function sync(auto = false) {
 }
 $('#syncBtn').onclick = () => sync();
 (() => { // «Mer» på mobil viser kilder, Spør pensum og plan; valget huskes på denne enheten
-  const set = on => { document.body.classList.toggle('allfn', on); $('#moreBtn').setAttribute('aria-pressed', on); $('#moreBtn').textContent = on ? '‹ Mindre' : 'Mer ›'; try { localStorage.setItem('ob-allfn', on ? '1' : ''); } catch (e) {} };
+  const set = on => { document.body.classList.toggle('allfn', on); $('#moreBtn').setAttribute('aria-pressed', on); $('#moreBtn').textContent = on ? 'Mindre' : 'Mer'; try { localStorage.setItem('ob-allfn', on ? '1' : ''); } catch (e) {} };
   let on = false; try { on = localStorage.getItem('ob-allfn') === '1'; } catch (e) {}
   set(on);
   $('#moreBtn').onclick = () => {

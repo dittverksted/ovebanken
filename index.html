@@ -427,7 +427,8 @@ function dbStore(db, uid) {
         const v = d.data(); if (!v) continue;
         if (d.id.startsWith('src_')) S.sources.push({ ...v }); // kopi: data fra lagringen er skrivebeskyttet
         else if (d.id.startsWith('cards_')) { S.cards[d.id.slice(6)] = Array.isArray(v.list) ? JSON.parse(JSON.stringify(v.list)) : []; remember('cards_' + d.id.slice(6), S.cards[d.id.slice(6)], v.del); }
-        else if (d.id === 'settings') S.settings = { ...S.settings, ...v };
+        else if (d.id === 'settings') S.settings = JSON.parse(JSON.stringify({ ...S.settings, ...v }));
+        else if (d.id === 'synk') S.synk = { ...v };
         else if (d.id === 'fixes') S.fixes = JSON.parse(JSON.stringify(v));
         else if (d.id.startsWith('rebuild_')) (S.rebuilds = S.rebuilds || []).push({ id: d.id, ...JSON.parse(JSON.stringify(v)) });
         else if (d.id === 'profiles') S.profiles = JSON.parse(JSON.stringify(v.byEmne || {}));
@@ -2116,7 +2117,7 @@ async function mergeIn(v) {
   if (IS_CLAUDE && fromPc) throw new Error('Dette er fila til mobilappen. Les den inn i mobilappen.');
   if (!IS_CLAUDE && !fromPc) throw new Error('Dette er en fil med fremgang fra mobilen. Les den inn i Claude-versjonen.');
   const r = { nye: 0, frem: 0, borte: 0, svar: 0 };
-  if (fromPc) {
+  if (fromPc && Array.isArray(v.sources)) {
     const ids = new Set();
     for (const s of v.sources || []) {
       if (!s?.id || typeof s.title !== 'string') continue; ids.add(s.id);
@@ -2140,7 +2141,7 @@ async function mergeIn(v) {
     if (fromPc) { const keep = new Set(list.map(c => c.id)); for (let i = local.length - 1; i >= 0; i--) if (!keep.has(local[i].id)) { local.splice(i, 1); r.borte++; } }
     store.saveCards(sid);
   }
-  if (fromPc) for (const sid of Object.keys(S.cards)) if (!(sid in (v.cards || {}))) delete S.cards[sid];
+  if (fromPc && !v.partial) for (const sid of Object.keys(S.cards)) if (!(sid in (v.cards || {}))) delete S.cards[sid];
   for (const [sid, list] of Object.entries(v.tasks || {})) {
     if (!Array.isArray(list) || (sid !== MULTI && !srcById(sid))) continue;
     const local = S.tasks[sid] = S.tasks[sid] || [], byId = new Map(local.map(t => [t.id, t]));
@@ -2155,10 +2156,11 @@ async function mergeIn(v) {
     if (fromPc) { const keep = new Set(list.map(t => t.id)); for (let i = local.length - 1; i >= 0; i--) if (!keep.has(local[i].id)) local.splice(i, 1); }
     store.saveTasks(sid);
   }
-  S.settings.lastImport = Date.now();
+  if (!v.auto) S.settings.lastImport = Date.now();
   await store.saveSettings();
   if (!IS_CLAUDE && store.save) store.save();
-  session = null; renderAll(); renderXfer();
+  if (v.auto && (session || cur)) { refreshCounts(); renderStats(); } // ikke avbryt økten eller oppgaven du holder på med
+  else { session = null; renderAll(); }
   return r;
 }
 async function shareOrSave(filename, data, info) {
@@ -2173,14 +2175,22 @@ async function shareOrSave(filename, data, info) {
 function renderXfer() {
   const box = $('#xferBody'); if (!box) return;
   const last = S.settings.lastImport ? `<p class="small muted" style="margin:6px 0 0">Sist lest inn: ${fmtTime(S.settings.lastImport)}</p>` : '';
-  box.innerHTML = IS_CLAUDE ? `
+  const kode = IS_CLAUDE ? koblingKode() : '';
+  const synkHtml = IS_CLAUDE
+    ? `<p class="small" id="synkLine" style="margin:8px 0 4px"></p>${S.synk?.db ? `<div class="actions" style="margin:0 0 8px"><button id="synkNow">Synk nå</button>${kode ? '<button id="synkCopy">Kopier koblingskode</button>' : ''}</div>${kode ? `<p class="small muted" style="margin:0 0 8px">Første gang på mobilen: åpne <a href="${MOBILE_URL}#kobling=${kode}" target="_blank" rel="noopener">koblingslenken</a>, eller lim inn koblingskoden i mobilappen.</p>` : ''}` : ''}<details class="small" style="margin-top:6px"><summary>Overføring med fil</summary>`
+    : `<p class="small" id="synkLine" style="margin:8px 0 4px"></p>${koblingOf() ? '<div class="actions" style="margin:0 0 8px"><button class="pri" id="synkNow">Synk nå</button></div>' : `<div style="display:flex;gap:8px;margin:6px 0"><input id="synkCode" placeholder="Lim inn koblingskoden fra Claude" style="flex:1"><button id="synkSet">Koble til</button></div>`}<details class="small" style="margin-top:6px"><summary>Overføring med fil</summary>`;
+  box.innerHTML = synkHtml + (IS_CLAUDE ? `
     <p class="small" style="margin:8px 0">Øv på mobilen i en egen app, også uten nett: <a href="${MOBILE_URL}" target="_blank" rel="noopener">${MOBILE_URL.replace('https://', '')}</a>. Kortene flyttes med en fil, og fremgangen hentes tilbake på samme måte.</p>
     <div class="actions" style="margin:0"><button id="xOut">Last ned fil til mobilappen</button><label class="btnlike" for="xIn">Les inn fremgang fra mobilen</label><input id="xIn" type="file" accept=".json,application/json" hidden></div>
-    <p class="status" id="xInfo" aria-live="polite"></p>${last}`
+    <p class="status" id="xInfo" aria-live="polite"></p>${last}</details>`
     : `${S.sources.length ? '' : '<p class="small" style="margin:8px 0">Appen er tom. Åpne Øvebanken i Claude, last ned «fil til mobilappen» og les den inn her.</p>'}
     <div class="actions" style="margin:8px 0 0"><label class="btnlike pri" for="xIn">Hent kort fra Claude</label><input id="xIn" type="file" accept=".json,application/json" hidden><button id="xOut">Send fremgang til Claude</button></div>
-    <p class="status" id="xInfo" aria-live="polite"></p>${last}`;
-  $('#xfer summary').textContent = IS_CLAUDE ? 'Mobilappen' : 'Hent kort og send fremgang';
+    <p class="status" id="xInfo" aria-live="polite"></p>${last}</details>`);
+  renderSynk();
+  $('#synkNow') && ($('#synkNow').onclick = () => synk(true));
+  $('#synkCopy') && ($('#synkCopy').onclick = async () => { try { await navigator.clipboard.writeText(kode); $('#synkLine').textContent = 'Koblingskoden er kopiert. Lim den inn i mobilappen.'; } catch (e) { $('#synkLine').textContent = 'Kunne ikke kopiere. Bruk koblingslenken i stedet.'; } });
+  $('#synkSet') && ($('#synkSet').onclick = () => { try { lesKoblingskode($('#synkCode').value); renderXfer(); synk(true); } catch (e) { $('#synkLine').textContent = e?.message || 'Koblingskoden er ikke gyldig.'; $('#synkLine').style.color = 'var(--bad)'; } });
+  $('#xfer summary').textContent = IS_CLAUDE ? 'Mobilappen' : 'Synk med Claude';
   const info = $('#xInfo');
   $('#xOut').onclick = () => IS_CLAUDE ? shareOrSave(`ovebanken-til-mobil-${stamp()}.json`, packForMobile(), info) : shareOrSave(`ovebanken-fremgang-${stamp()}.json`, packFromMobile(), info);
   $('#xIn').onchange = async e => {
@@ -2194,7 +2204,124 @@ function renderXfer() {
     } catch (err) { $('#xInfo').textContent = err?.message || 'Kunne ikke lese fila.'; }
     e.target.value = '';
   };
-  if (!IS_CLAUDE && !S.sources.length) $('#xfer').open = true;
+  if (!IS_CLAUDE && (!S.sources.length || !koblingOf())) $('#xfer').open = true;
+}
+
+/* ---------- Automatisk synk med mobilappen ----------
+   Claude-versjonen skriver til en D1-database på Cloudflare-kontoen din gjennom Cloudflare-tilkoblingen (pc:*),
+   og henter fremgang mobilappen har lagt der (mob:*). Mobilappen snakker med samme database gjennom en liten
+   Worker med hemmelig nøkkel. Uten nett øver mobilappen på det den har lagret, og synker når nettet er tilbake. */
+const CF = 'Cloudflare Developer Platform';
+let mcpNs = null, synkBusy = false, synkTimer = null, synkState = { ok: null, t: 0, msg: '' }, lastPull = 0;
+const hashOf = v => hashStr(v) + '.' + v.length;
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const koblingOf = () => { const v = lsGet('ob-kobling', null); return v?.u && v?.k ? v : null; };
+const synkOn = () => IS_CLAUDE ? !!(mcpNs && S.synk?.db) : !!koblingOf();
+const keyParts = k => { const i = k.indexOf(':', k.startsWith('pc:') ? 3 : 0); return [k.slice(0, i), k.slice(i + 1)]; };
+function koblingKode() { return S.synk?.url && S.synk?.key ? btoa(unescape(encodeURIComponent(JSON.stringify({ u: S.synk.url, k: S.synk.key })))) : ''; }
+function lesKoblingskode(txt) {
+  const raw = String(txt || '').trim().replace(/^.*#kobling=/, '');
+  const v = JSON.parse(decodeURIComponent(escape(atob(raw))));
+  if (!/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/])/.test(v?.u || '') || !v?.k) throw new Error('Koblingskoden er ikke gyldig.');
+  lsSet('ob-kobling', { u: v.u, k: v.k }); lsSet('ob-seen', {}); lsSet('ob-pushed', {});
+}
+if (!IS_CLAUDE) { const m = location.hash.match(/#kobling=([^&]+)/); if (m) { try { lesKoblingskode(m[1]); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); } }
+function rowsOf(x) { // finn radene i svaret fra D1-verktøyet, uansett innpakning
+  if (typeof x === 'string') { try { x = JSON.parse(x); } catch (e) { return []; } }
+  if (Array.isArray(x)) { if (x.length && x[0] && typeof x[0] === 'object' && !Array.isArray(x[0]) && 'k' in x[0]) return x; for (const y of x) { const r = rowsOf(y); if (r.length) return r; } return []; }
+  if (x && typeof x === 'object') for (const key of ['results', 'payload', 'structuredContent', 'result', 'content', 'text', ...Object.keys(x)]) if (key in x && x[key] && typeof x[key] !== 'number' && typeof x[key] !== 'boolean') { const r = rowsOf(x[key]); if (r.length) return r; }
+  return [];
+}
+async function d1(sql, params = []) {
+  const r = await mcpNs.callTool(CF, 'd1_database_query', { database_id: S.synk.db, sql, params: params.map(String) }, { cache: false });
+  return rowsOf(r?.payload ?? r);
+}
+async function api(path, body) {
+  const k = koblingOf();
+  const r = await fetch(k.u.replace(/\/+$/, '') + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + k.k, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
+  if (r.status === 401) throw new Error('Nøkkelen stemmer ikke. Lim inn koblingskoden fra Claude på nytt.');
+  if (!r.ok) throw new Error('Synk-tjenesten svarte ' + r.status + '.');
+  return r.json();
+}
+function synkErr(e) {
+  const c = e?.code;
+  if (c === 'needs_reauth') return 'Cloudflare-tilkoblingen må kobles til på nytt i Claude (Innstillinger → Tilkoblinger).';
+  if (c === 'server_not_connected') return 'Cloudflare er ikke koblet til Claude. Legg det til under Innstillinger → Tilkoblinger.';
+  if (c === 'approval_required' || c === 'not_in_manifest' || c === 'consent_required') return 'Appen trenger lov til å bruke Cloudflare. Trykk «Synk nå» og tillat det.';
+  if (c === 'not_granted' || c === 'capability_disabled') return 'Synk virker ikke i denne visningen av Claude.';
+  if (!navigator.onLine) return 'Ingen nettforbindelse. Synker når du er på nett igjen.';
+  return e?.message ? String(e.message).slice(0, 160) : 'Synk feilet.';
+}
+async function synk(manual = false) {
+  if (synkBusy || !store) return; if (!synkOn()) { renderSynk(); return; }
+  if (!IS_CLAUDE && !navigator.onLine) { synkState = { ok: false, t: Date.now(), msg: 'Ingen nett. Øver på det som er lagret.' }; renderSynk(); return; }
+  synkBusy = true; renderSynk('Synkroniserer…');
+  try { const r = IS_CLAUDE ? await synkClaude() : await synkMobil(); synkState = { ok: true, t: Date.now(), msg: r }; }
+  catch (e) { synkState = { ok: false, t: Date.now(), msg: synkErr(e) }; console.error(e); }
+  finally { synkBusy = false; lastPull = Date.now(); renderSynk(); }
+}
+const schedSynk = (ms = 8000) => { clearTimeout(synkTimer); synkTimer = setTimeout(() => synk(), ms); };
+async function synkClaude() {
+  const seen = S.settings.synkSeen = S.settings.synkSeen || {};
+  const mob = await d1("SELECT k,h FROM kv WHERE k LIKE 'mob%'");
+  const nye = mob.filter(r => seen[r.k] !== r.h);
+  let inn = null;
+  if (nye.length) {
+    const pkg = { app: 'Øvebanken', type: 'fra-mobil', auto: true, cards: {}, tasks: {} };
+    for (const r of nye) {
+      const [row] = await d1('SELECT k,v,h FROM kv WHERE k = ?', [r.k]); if (!row) continue;
+      try { const [kind, sid] = keyParts(row.k), v = JSON.parse(row.v); (kind === 'mobt' ? pkg.tasks : pkg.cards)[sid] = v; seen[row.k] = row.h; } catch (e) {}
+    }
+    inn = await mergeIn(pkg);
+  }
+  const pieces = { 'pc:meta': JSON.stringify({ sources: S.sources.map(s => s.kind === 'pensum' ? { ...s, text: '' } : s), profiles: S.profiles || {}, settings: { examDate: S.settings.examDate, newPerDay: S.settings.newPerDay } }) };
+  for (const [sid, l] of Object.entries(S.cards)) if (l?.length && srcById(sid)) pieces['pc:cards:' + sid] = JSON.stringify(l);
+  for (const [sid, l] of Object.entries(S.tasks)) if (l?.length && (sid === MULTI || srcById(sid))) pieces['pc:tasks:' + sid] = JSON.stringify(l);
+  const have = new Map((await d1("SELECT k,h FROM kv WHERE k LIKE 'pc:%'")).map(r => [r.k, r.h]));
+  let ut = 0;
+  for (const [k, v] of Object.entries(pieces)) { const h = hashOf(v); if (have.get(k) === h) continue; await d1('INSERT INTO kv(k,v,h,t) VALUES(?,?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v,h=excluded.h,t=excluded.t', [k, v, h, Date.now()]); ut++; }
+  for (const k of have.keys()) if (!(k in pieces)) { await d1('DELETE FROM kv WHERE k = ?', [k]); ut++; }
+  await store.saveSettings();
+  return [inn && (inn.frem || inn.svar) ? `hentet fremgang på ${inn.frem} kort og ${inn.svar} oppgavesvar fra mobilen` : '', ut ? 'sendte nytt til mobilen' : ''].filter(Boolean).join(', ') || 'alt er likt';
+}
+async function synkMobil() {
+  const list = await api('/list?prefix=pc:'), seen = lsGet('ob-seen', {}), now = new Map(list.map(r => [r.k, r.h]));
+  const changed = list.filter(r => seen[r.k] !== r.h).map(r => r.k), gone = Object.keys(seen).filter(k => !now.has(k));
+  let inn = null;
+  if (changed.length || gone.length) {
+    const pkg = { app: 'Øvebanken', type: 'til-mobil', partial: true, auto: true, cards: {}, tasks: {} }, got = {};
+    for (let i = 0; i < changed.length; i += 40) for (const row of await api('/get', { keys: changed.slice(i, i + 40) })) {
+      try {
+        const v = JSON.parse(row.v); got[row.k] = row.h;
+        if (row.k === 'pc:meta') { pkg.sources = v.sources; pkg.profiles = v.profiles; pkg.settings = v.settings; }
+        else { const rest = row.k.slice(3), [kind, sid] = [rest.slice(0, rest.indexOf(':')), rest.slice(rest.indexOf(':') + 1)]; (kind === 'tasks' ? pkg.tasks : pkg.cards)[sid] = v; }
+      } catch (e) {}
+    }
+    for (const k of gone) { if (k.startsWith('pc:cards:')) pkg.cards[k.slice(9)] = []; if (k.startsWith('pc:tasks:')) pkg.tasks[k.slice(9)] = []; }
+    if (!S.sources.length && !pkg.sources) throw new Error('Fant ingen kort å hente ennå. Åpne Øvebanken i Claude én gang først.');
+    inn = await mergeIn(pkg);
+    for (const k of gone) delete seen[k]; Object.assign(seen, got); lsSet('ob-seen', seen);
+  }
+  const pushed = lsGet('ob-pushed', {}), items = [];
+  for (const [sid, l] of Object.entries(S.cards)) { const x = l.filter(c => c._p).map(c => { const o = { id: c.id, _p: c._p }; for (const k of PROG) if (k in c) o[k] = c[k]; return o; }); if (!x.length) continue; const v = JSON.stringify(x), h = hashOf(v); if (pushed['mob:' + sid] !== h) items.push({ k: 'mob:' + sid, v, h }); }
+  for (const [sid, l] of Object.entries(S.tasks)) { const x = l.filter(t => t.attempts?.length).map(t => ({ id: t.id, _t: t._t || 0, attempts: t.attempts })); if (!x.length) continue; const v = JSON.stringify(x), h = hashOf(v); if (pushed['mobt:' + sid] !== h) items.push({ k: 'mobt:' + sid, v, h }); }
+  for (let i = 0; i < items.length; i += 20) { const part = items.slice(i, i + 20); await api('/put', { items: part }); for (const it of part) pushed[it.k] = it.h; lsSet('ob-pushed', pushed); }
+  return [inn ? `hentet ${inn.nye ? inn.nye + ' nye kort og ' : ''}oppdateringer fra Claude` : '', items.length ? 'sendte fremgangen din' : ''].filter(Boolean).join(', ') || 'alt er likt';
+}
+function renderSynk(busyText) {
+  const el = $('#synkLine'); if (!el) return;
+  if (!synkOn()) { el.textContent = IS_CLAUDE ? (S.synk?.db ? 'Automatisk synk er ikke tilgjengelig i denne visningen.' : 'Automatisk synk er ikke satt opp.') : 'Ikke koblet til Claude ennå. Lim inn koblingskoden nedenfor.'; el.style.color = ''; return; }
+  if (busyText || synkBusy) { el.textContent = busyText || 'Synkroniserer…'; el.style.color = ''; return; }
+  el.textContent = synkState.ok === null ? 'Automatisk synk er på.' : synkState.ok ? `Synket ${fmtTime(synkState.t)}: ${synkState.msg}.` : synkState.msg;
+  el.style.color = synkState.ok === false && !/Ingen nett/.test(synkState.msg) ? 'var(--bad)' : '';
+}
+function hookSynk() { // send endringer automatisk litt etter at de er gjort
+  for (const m of ['saveCards', 'saveTasks', 'saveSource']) { const orig = store[m].bind(store); store[m] = (...a) => { const r = orig(...a); if (synkOn()) schedSynk(IS_CLAUDE ? 15000 : 5000); return r; }; }
+  addEventListener('online', () => schedSynk(1000));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastPull > 60000) schedSynk(500); });
+  setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - lastPull > 180000) synk(); }, 30000);
+  if (synkOn()) schedSynk(IS_CLAUDE ? 4000 : 800);
 }
 
 /* ---------- oppstart ---------- */
@@ -2259,12 +2386,14 @@ document.addEventListener('visibilitychange', () => { // hent nytt automatisk n�
     clearTimeout(timer);
   } else { store = localStore; await store.load(); setStore('Lagres bare i denne nettleseren'); }
   if (cl) setupDesktop(await cl.use('desktop').catch(() => null));
+  if (cl && S.synk?.db) mcpNs = await cl.use('mcp').catch(() => null);
   if (!cl) document.body.classList.add('noclaude');
   if (!cl) setStore('Frittstående: lagres i denne nettleseren. Ta sikkerhetskopi jevnlig.');
   else if (!sample) setStore($('#store').textContent + ' · Claude utilgjengelig her');
   baseStore = $('#store').textContent;
   await prepare();
   renderAll();
+  hookSynk();
   if (!S.sources.length && IS_CLAUDE) showTab('kilder');
 })();
 }

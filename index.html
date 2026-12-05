@@ -2257,6 +2257,7 @@ function synkErr(e) {
   if (c === 'approval_required' || c === 'not_in_manifest' || c === 'consent_required') return 'Appen trenger lov til å bruke Cloudflare. Trykk «Synk nå» og tillat det.';
   if (c === 'not_granted' || c === 'capability_disabled') return 'Synk virker ikke i denne visningen av Claude.';
   if (!navigator.onLine) return 'Ingen nettforbindelse. Synker når du er på nett igjen.';
+  if (e instanceof TypeError || /failed to fetch|load failed|networkerror/i.test(e?.message || '')) return 'Fikk ikke kontakt med synk-tjenesten på Cloudflare. Sjekk at Workeren er lagret og deployet.';
   return e?.message ? String(e.message).slice(0, 160) : 'Synk feilet.';
 }
 async function synk(manual = false) {

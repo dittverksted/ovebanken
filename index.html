@@ -450,8 +450,6 @@ body.noclaude [data-act=gen],body.noclaude .ai-btn,body.noclaude #ekGo,body.nocl
  <div id="ukKropp" hidden><div class="split"><aside class="side">
   <div class="k3seg" role="group" aria-label="Figur"><button data-k3fig="mann">Mann</button><button data-k3fig="kvinne">Kvinne</button></div>
   <label for="k3q">Søk</label><input id="k3q" type="search" placeholder="F.eks. milt, nervus ulnaris, injeksjon" autocomplete="off"><div id="k3res" class="k3res"></div>
-  <label for="k3skin">Hud</label><div class="k3seg" role="group" aria-label="Hud"><button data-k3hud="1">Hel</button><button data-k3hud="0.3">Gjennomsiktig</button><button data-k3hud="0">Uten</button></div>
-  <input id="k3skin" type="range" min="0" max="100" step="5" style="padding:0" aria-label="Hvor mye huden dekker">
   <div class="k3head"><b>Vis</b><span><button class="link" id="k3allOn">Alle</button> · <button class="link" id="k3allOff">Ingen</button></span></div>
   <div id="k3sys"></div>
   <p class="note">Dra for å rotere, rull eller knip for å zoome, og dra med høyre museknapp, Shift eller to fingre for å flytte. Trykk på en del for å se hva det er. Lagene lastes ned første gang du slår dem på.</p>
@@ -2916,17 +2914,13 @@ async function k3loadFig(fig) { // henter manifestet for mann eller kvinne og nu
   $('#k3q').value = ''; $('#k3res').innerHTML = '';
   return true;
 }
-function k3setSkin(a) { K3.alphaSkin = a; $('#k3skin').value = Math.round(a * 100); document.querySelectorAll('[data-k3hud]').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.k3hud - a) < .01)); k3save(); k3req(); }
+function k3setSkin(a) { K3.alphaSkin = a; k3req(); } // huden er alltid hel; den slås av og på som et vanlig lag
 async function k3open() {
   if (K3.gl) { k3req(); return; }
   if (!k3init($('#k3c'))) { $('#k3wrap').innerHTML = '<div class="answer warn">Enheten eller nettleseren støtter ikke 3D-grafikken som trengs (WebGL).</div>'; return; }
   const saved = lsGet('ob-k3c', null);
-  if (saved?.a != null) K3.alphaSkin = saved.a;
   if (!await k3loadFig(saved?.fig === 'kvinne' ? 'kvinne' : 'mann')) { K3.gl = null; return; }
   k3controls($('#k3c'));
-  k3setSkin(K3.alphaSkin);
-  $('#k3skin').oninput = () => k3setSkin($('#k3skin').value / 100);
-  document.querySelectorAll('[data-k3hud]').forEach(b => b.onclick = () => k3setSkin(+b.dataset.k3hud));
   document.querySelectorAll('[data-k3fig]').forEach(b => b.onclick = async () => { if (b.dataset.k3fig === K3.fig) return; if (await k3loadFig(b.dataset.k3fig)) { k3save(); await k3ensure(); } k3req(); });
   $('#k3allOn').onclick = () => { K3.man.lag.forEach(y => K3.on[y.id] = true); K3.only = -1; k3save(); k3side(); k3ensure(); k3req(); };
   $('#k3allOff').onclick = () => { K3.man.lag.forEach(y => K3.on[y.id] = false); K3.only = -1; k3save(); k3side(); k3req(); };

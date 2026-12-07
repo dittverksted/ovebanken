@@ -1,0 +1,13 @@
+3D-modellen i Øvebanken
+
+Anatomimodellene kommer fra BodyParts3D, © The Database Center for Life Science (DBCLS), lisensiert under
+Creative Commons Attribution 4.0 International (CC BY 4.0).
+- Lisens: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+- Data: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html
+- Mitsuhashi et al. (2009), BodyParts3D: 3D structure database for anatomical concepts. https://doi.org/10.1093/nar/gkn613
+
+Endringer: Delene fra versjon 4.0 (via den åpne gjengivelsen i github.com/ashemag/human-atlas, MIT) og versjon 3.0
+(via github.com/Kevin-Mattheus-Moerman/BodyParts3D) er satt sammen, forenklet, gruppert og gitt norske navn.
+Lunger, lever og enkelte muskler er hentet fra versjon 3.0 og flyttet på plass etter nærliggende strukturer.
+Ryggmarg, perifere nerver og skjoldbruskkjertel finnes ikke i datasettet og er tegnet inn etter plasseringen av
+virvler, blodårer og strupe i modellen.

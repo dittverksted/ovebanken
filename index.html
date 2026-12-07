@@ -2692,9 +2692,11 @@ const K3_HOME = { yaw: .3, pitch: .06, dist: 3.7, tgt: [0, .87, 0] };
 const k3hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 function k3mat() {
   const m4 = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; };
-  const c = K3.canvas, asp = c.width / c.height, f = 1 / Math.tan(32 * Math.PI / 360), n = .02, fa = 20;
-  const P = new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]);
+  const c = K3.canvas, asp = c.width / c.height, f = 1 / Math.tan(32 * Math.PI / 360);
   const d = K3.dist * Math.max(1, .5 / asp); // smal skjerm: gå litt lenger unna så hele kroppen får plass
+  // nærplanet så langt ut som mulig: mange mobiler har bare 16-bits dybdebuffer, og da blander lagene seg ellers (flekkete farger)
+  const n = Math.min(.5, Math.max(.01, d * .12)), fa = d + 3;
+  const P = new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]);
   const e = [K3.tgt[0] + d * Math.cos(K3.pitch) * Math.sin(K3.yaw), K3.tgt[1] + d * Math.sin(K3.pitch), K3.tgt[2] + d * Math.cos(K3.pitch) * Math.cos(K3.yaw)];
   const nz = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
   const z = nz(e.map((x, i) => x - K3.tgt[i])), x = nz([z[2], 0, -z[0]]), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
@@ -2708,10 +2710,15 @@ function k3init(canvas) {
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
   const prog = (vs, fs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); return p; };
   K3.p = prog(`attribute vec3 p;attribute vec3 n;uniform mat4 M;varying vec3 N;varying vec3 W;void main(){N=n;W=p;gl_Position=M*vec4(p,1.);}`,
-    `precision mediump float;varying vec3 N;varying vec3 W;uniform vec3 C;uniform float A;uniform float H;uniform vec3 E;void main(){vec3 n=normalize(N);vec3 v=normalize(E-W);if(dot(n,v)<0.)n=-n;
+    `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec3 N;varying vec3 W;uniform vec3 C;uniform float A;uniform float H;uniform vec3 E;void main(){vec3 n=normalize(N);vec3 v=normalize(E-W);if(dot(n,v)<0.)n=-n;
      vec3 l1=normalize(vec3(.35,.8,.55));float d=max(dot(n,l1),0.)*.62+max(dot(n,normalize(vec3(-.6,.25,-.45))),0.)*.22+max(dot(n,v),0.)*.18+.2;
      float sp=pow(max(dot(reflect(-l1,n),v),0.),24.)*.18;float rim=pow(1.-max(dot(n,v),0.),3.)*.12;
-     vec3 c=C*d+sp+rim;c=mix(c,vec3(1.,.82,.2),H*.5);gl_FragColor=vec4(c,A);}`);
+     vec3 c=C*d+sp+rim;c=mix(c,vec3(1.,.82,.2),H*.5);gl_FragColor=vec4(min(c,1.)*A,A);}`);
   K3.pp = prog(`attribute vec3 p;uniform mat4 M;void main(){gl_Position=M*vec4(p,1.);}`, `precision mediump float;uniform vec3 C;void main(){gl_FragColor=vec4(C,1.);}`);
   K3.fb = gl.createFramebuffer(); K3.tex = gl.createTexture(); K3.rb = gl.createRenderbuffer();
   return true;
@@ -2789,11 +2796,12 @@ function k3draw() {
   const t = performance.now() / 1000, man = K3.man, hud = man.lag.findIndex(l => l.id === 'hud');
   const solid = K3.alphaSkin > .98 || K3.only >= 0;
   const pass = glass => { for (const [li, L] of Object.entries(K3.loaded)) { if ((+li === hud && !solid) !== glass) continue; k3bind(K3.p, L);
+    if (+li === hud) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -4); } else gl.disable(gl.POLYGON_OFFSET_FILL); // huden vinner over det som ligger rett under
     for (const pi of L.parts) { const P = K3.parts[pi]; if (!k3vis(P.s)) continue; const S = man.s[P.s];
       gl.uniform3fv(u('C'), S.rgb || (S.rgb = k3hex(S.c))); gl.uniform1f(u('A'), glass ? K3.alphaSkin : 1);
       gl.uniform1f(u('H'), P.s === K3.sel ? (pi === K3.selPart ? .7 : .45) + .3 * Math.sin(t * 4) : 0); gl.drawElements(gl.TRIANGLES, P.n, gl.UNSIGNED_INT, P.o * 4); } } };
-  gl.disable(gl.BLEND); gl.depthMask(true); pass(false);
-  if (!solid && K3.alphaSkin > 0) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(K3.alphaSkin > .9); pass(true); gl.depthMask(true); }
+  gl.disable(gl.BLEND); gl.depthMask(true); pass(false); gl.disable(gl.POLYGON_OFFSET_FILL);
+  if (!solid && K3.alphaSkin > 0) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(K3.alphaSkin > .9); pass(true); gl.depthMask(true); gl.disable(gl.POLYGON_OFFSET_FILL); }
 }
 function k3pick(x, y) {
   const gl = K3.gl, c = K3.canvas, w = c.width, h = c.height, man = K3.man, hud = man.lag.findIndex(l => l.id === 'hud');

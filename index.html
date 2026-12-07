@@ -173,6 +173,12 @@ nav .uk-tab:hover{background:var(--uk-soft)!important;color:var(--uk)}
 .k3info{position:absolute;right:12px;bottom:12px;left:auto;top:auto;height:auto;min-height:0!important;gap:0!important;padding:16px 18px!important;max-width:340px;max-height:calc(100% - 70px);overflow:auto;margin:0;box-shadow:0 6px 24px rgba(0,0,0,.12)}
 .k3info:has(p.muted:only-child){max-width:300px;padding:10px 14px}
 @media(max-width:600px){.k3info{left:8px;right:8px;bottom:8px;max-width:none;max-height:48%;padding:12px 14px}.k3info p{font-size:15px}.k3tools button{padding:5px 8px;font-size:12px}}
+.bgchk{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-weight:500;color:var(--ink);cursor:pointer}
+.bgchk input{width:20px;height:20px;margin:0;flex:none;padding:0}
+.bgtab{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}.bgtab td{padding:4px 6px 4px 0;vertical-align:middle}
+.bgtab input{padding:6px 8px;font-size:15px}.bgtab td:last-child{width:32px}
+.bgbox{border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:12px;padding:10px 14px;margin:12px 0;background:var(--panel)}
+.bgbox summary{cursor:pointer;font-weight:600}.bgbox table{border-collapse:collapse;margin-top:8px;font-size:15px}.bgbox td{padding:3px 18px 3px 0}.bgbox td:last-child{white-space:nowrap}
 .ukgh h3{margin:0;font-size:16px;color:var(--uk-ink)}
 .ukq{display:grid;gap:6px;text-align:left;align-content:start;padding:16px;border:1px solid var(--line);border-top:4px solid var(--uk);border-radius:14px;background:var(--bg);min-height:118px}
 .ukq b{font-size:17px;color:var(--ink)}
@@ -317,6 +323,8 @@ body.noclaude [data-act=gen],body.noclaude .ai-btn,body.noclaude #ekGo,body.nocl
     <div><label for="ekType">Oppgavetype</label><select id="ekType"><option value="case">Pasientcase</option><option value="kort">Kortsvarsoppgaver</option><option value="drofting">Drøfting</option><option value="eksamen">Prøveeksamen (3 deler, 4 timer)</option></select></div>
     <button class="pri" id="ekGo">Lag oppgave<span class="ai">Claude</span></button>
   </div>
+  <label class="bgchk"><input type="checkbox" id="ekBg"> Ta med blodgass i oppgaven</label>
+  <details class="settings" id="ekBgSet"><summary>Normalverdier for blodgass</summary><div id="ekBgBody"></div></details>
   <details class="settings" id="ekPick" hidden><summary>Velg kildene oppgaven skal bygge på</summary><div id="ekPickList" style="display:grid;gap:4px;margin-top:8px"></div></details>
   <div class="actions" style="margin-top:-8px"><button id="ekStop" hidden>Stopp</button></div>
   <p class="status" id="ekStatus" aria-live="polite"></p>
@@ -563,7 +571,7 @@ function dbStore(db, uid) {
     saveProfiles() { return write('profiles', () => col.doc('profiles').set({ byEmne: S.profiles })); },
     rebuildDone(id, res) { return write(id, () => col.doc(id).update({ applied: true, appliedAt: Date.now(), res })); },
     fixesApplied() { return write('fixes', () => col.doc('fixes').update({ applied: true, appliedAt: Date.now() })); },
-    saveSettings() { return write('settings', () => col.doc('settings').set({ examDate: S.settings.examDate || '', newPerDay: S.settings.newPerDay ?? 20 })); },
+    saveSettings() { return write('settings', () => col.doc('settings').set({ examDate: S.settings.examDate || '', newPerDay: S.settings.newPerDay ?? 20, ...(S.settings.termsVer ? { termsVer: S.settings.termsVer } : {}), ...(S.settings.blodgass ? { blodgass: S.settings.blodgass } : {}) })); },
     saveTasks(sid) {
       later('t' + sid, () => write('tasks_' + sid, () => mergeSave('tasks_' + sid, S.tasks[sid] = S.tasks[sid] || [], false)));
     },
@@ -1517,7 +1525,9 @@ $('#ekGo').onclick = async () => {
   }
   const s = srcById(v);
   if (!s) { st.textContent = 'Velg en pensumkilde først.'; return; }
-  const parts = splitParts(s.text, 9000), pi = pickTaskPart(s), part = parts[pi] || parts[0];
+  const parts = splitParts(s.text, 9000); let pi = pickTaskPart(s);
+  if (bgOn()) { const bi = parts.findIndex(x => BG_RE.test(x)); if (bi < 0) { st.textContent = 'Fant ikke noe om blodgass i denne kilden. Velg en annen kilde, «Hele emnet», eller slå av blodgass.'; return; } if (!BG_RE.test(parts[pi])) pi = bi; }
+  const part = parts[pi] || parts[0];
   const prompt = `Du lager én eksamensoppgave til en sykepleiestudent i emnet «${s.emne}». Eksamen er en skriftlig skoleeksamen.
 
 Oppgavetype: ${HOW[type]}
@@ -1526,7 +1536,7 @@ REGLER:
 - Alt faglig innhold (symptomer, tegn, observasjoner, tiltak, grenseverdier, behandling, begrunnelser) skal komme fra teksten mellom <kilde> og </kilde>. Ikke bruk egen kunnskap.
 ${s.kind === 'sensor' ? `- Teksten er en sensorveiledning til en tidligere eksamen. Du kan bruke eller tilpasse caset og oppgavene der. Fasitpunktene skal bygge på det sensorveiledningen forventer.
 ` : ''}- Case-opplysninger (alder, hendelse, målinger) skal være realistiske og passe med det teksten beskriver. Står det et case i teksten, kan du bruke eller tilpasse det. Finn ikke på diagnoser, prøvesvar eller tiltak som teksten ikke dekker.
-- Formuler oppgaven slik en eksamen gjør. Ikke vis til teksten («ifølge teksten», «i forelesningen» o.l.).${PRIO_RULE(s.emne)}
+- Formuler oppgaven slik en eksamen gjør. Ikke vis til teksten («ifølge teksten», «i forelesningen» o.l.).${PRIO_RULE(s.emne)}${BG_RULE()}
 - Lag en fasit: 4–12 punkter et godt svar bør inneholde. Hvert punkt skal ha "del" (nummeret på deloppgaven), "punkt" (kort, faglig formulert) og "sitat": 8–40 ord kopiert ORDRETT fra teksten som viser at punktet er riktig. Punkter med sitat som ikke finnes ordrett i teksten blir kastet maskinelt.
 - Norsk bokmål.
 
@@ -1542,12 +1552,42 @@ ${part}
     const all = Array.isArray(r?.fasit) ? r.fasit : [];
     const fasit = verifyFasit(all, dels.length, [{ s, t: s.text }]).map(({ sid, ...f }) => f);
     if (!r?.oppgave || fasit.length < 3) { st.textContent = `Oppgaven ble forkastet: bare ${fasit.length} fasitpunkter hadde sitat som fantes i teksten. Prøv igjen, eller velg en annen kilde.`; return; }
-    const t = { id: newId(), type, tittel: String(r.tittel || TYPES[type]).slice(0, 120), oppgave: String(r.oppgave), deloppgaver: dels, fasit, part: pi, created: Date.now(), attempts: [] };
+    const t = { id: newId(), type, tittel: String(r.tittel || TYPES[type]).slice(0, 120), oppgave: String(r.oppgave), deloppgaver: dels, fasit, part: pi, created: Date.now(), attempts: [], ...(bgOn() ? { bg: true } : {}) };
     (S.tasks[s.id] = S.tasks[s.id] || []).push(t); store.saveTasks(s.id);
     st.textContent = `Oppgave laget med ${fasit.length} fasitpunkter.` + (all.length > fasit.length ? ` ${all.length - fasit.length} punkt ble kastet fordi sitatet ikke fantes i teksten.` : '');
     renderEkList(); openTask(s.id, t.id);
   });
 };
+/* ---------- blodgass: normalverdier slik de oppgis på eksamen ---------- */
+const BG_DEF = [['pH', '7,35–7,45'], ['pCO₂', '4,6–6,0 kPa'], ['pO₂', '10,0–13,0 kPa'], ['HCO₃⁻ (bikarbonat)', '22–27 mmol/l'], ['BE (base excess)', '−3 til +3 mmol/l'], ['SaO₂', 'over 95 %']];
+const BG_RE = /blodgass|syre[- ]?base|\bpH\b|pCO|pO₂|pO2|PaO|HCO|bikarbonat|base ?excess|\bBE\b|acidose|alkalose/i;
+const bgRows = () => (Array.isArray(S.settings.blodgass) && S.settings.blodgass.length ? S.settings.blodgass : BG_DEF).filter(r => r[0] || r[1]);
+const bgText = () => bgRows().map(r => `${r[0]}: ${r[1]}`).join('; ');
+const bgBox = open => `<details class="bgbox"${open ? ' open' : ''}><summary>Normalverdier for blodgass (oppgitt)</summary><table>${bgRows().map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></details>`;
+function bgPensum() { // linjer i pensum som ser ut som normalverdier for blodgass
+  const out = [];
+  for (const s of S.sources) { if (!s.text) continue;
+    for (const m of s.text.matchAll(/[^\n.]{0,60}(?:\bpH\b|pCO|pO2|pO₂|HCO|base ?excess|\bBE\b)[^\n.]{0,20}\d[^\n]{0,60}/gi)) { if (/\d[,.]\d|kPa|mmol/i.test(m[0])) out.push({ s, t: m[0].trim() }); if (out.length >= 8) return out; } }
+  return out;
+}
+function renderBgSet() {
+  const rows = bgRows(), hits = bgPensum();
+  $('#ekBgBody').innerHTML = `<p class="note" style="margin:6px 0">Disse vises i alle oppgaver med blodgass. Skriv inn verdiene slik dere får dem oppgitt på eksamen. Verdiene som står her fra start, er vanlige referanseområder for arteriell blodgass. Laboratoriene bruker litt ulike grenser.</p>
+    <table class="bgtab">${rows.map((r, i) => `<tr><td><input data-bg="${i}:0" value="${esc(r[0])}" aria-label="Navn"></td><td><input data-bg="${i}:1" value="${esc(r[1])}" aria-label="Normalverdi"></td><td><button class="link" data-bgdel="${i}" aria-label="Fjern rad">✕</button></td></tr>`).join('')}</table>
+    <div class="actions" style="margin:0"><button id="bgAdd">Legg til rad</button><button class="link" id="bgReset">Tilbakestill</button></div>
+    ${hits.length ? `<p class="small" style="margin:12px 0 4px"><b>Funnet i kildene dine</b> – sammenlign:</p>${hits.map(h => `<div class="quote" style="font-size:14px">«${esc(h.t)}»<cite>${esc(h.s.title)}</cite></div>`).join('')}` : '<p class="small muted" style="margin:12px 0 0">Fant ingen normalverdier for blodgass i kildene dine.</p>'}`;
+  const save = async rows => { S.settings.blodgass = rows; await store.saveSettings(); };
+  $('#ekBgBody').querySelectorAll('[data-bg]').forEach(inp => inp.onchange = () => { const r = bgRows().map(x => [...x]), [i, j] = inp.dataset.bg.split(':').map(Number); r[i][j] = inp.value.trim(); save(r); });
+  $('#ekBgBody').querySelectorAll('[data-bgdel]').forEach(b => b.onclick = async () => { const r = bgRows().map(x => [...x]); r.splice(+b.dataset.bgdel, 1); await save(r.length ? r : [['', '']]); renderBgSet(); });
+  $('#bgAdd').onclick = async () => { await save([...bgRows().map(x => [...x]), ['', '']]); renderBgSet(); };
+  $('#bgReset').onclick = async () => { S.settings.blodgass = null; await store.saveSettings(); renderBgSet(); };
+}
+$('#ekBgSet').addEventListener('toggle', () => { if ($('#ekBgSet').open) renderBgSet(); });
+const bgOn = () => $('#ekBg').checked;
+try { $('#ekBg').checked = localStorage.getItem('ob-bg') === '1'; } catch {} $('#ekBg').onchange = () => { try { localStorage.setItem('ob-bg', $('#ekBg').checked ? '1' : '0'); } catch {} };
+const BG_RULE = () => bgOn() ? `
+- BLODGASS: Caset skal inneholde et svar på arteriell blodgass med konkrete verdier (oppgitt med disse navnene og enhetene: ${bgRows().map(r => r[0]).join(', ')}), og minst én deloppgave skal be studenten tolke blodgassen og/eller vurdere hva den betyr for observasjoner og tiltak. Normalverdiene gis separat på eksamen, så ikke skriv dem i caset. Verdiene skal passe med tilstanden i caset. Fasitpunktene om blodgassen skal, som resten, ha ordrett sitat fra kildene, så bruk bare tolkninger kildene dekker. Normalverdier som oppgis: ${bgText()}.` : '';
+const bgChunks = (emne, ids) => chunkPool(emne, ids).filter(c => BG_RE.test(c.t));
 const HOW = { case: 'Et kort pasientcase (5–12 linjer: hvem pasienten er, hva som har skjedd, relevante observasjoner og målinger) med 2–4 deloppgaver, f.eks. vurdering etter ABCDE, hovedproblem, observasjoner, prioriterte sykepleietiltak og begrunnelser.',
   kort: '3–5 selvstendige kortsvarsoppgaver som hver kan besvares på 5–10 setninger.',
   drofting: 'Én drøftingsoppgave med en kort innledning, og 1–3 deloppgaver som ber studenten forklare, begrunne og drøfte.' };
@@ -1559,13 +1599,19 @@ async function runGen(st, msg, fn) {
   finally { $('#ekGo').disabled = false; $('#ekStop').hidden = true; }
 }
 function saveMulti(st, r, all, fasit, cs, extra) {
-  const t = { id: newId(), multi: true, emne: cs[0].s.emne, kilder: [...new Set(fasit.map(f => f.sid))], ctx: cs.map(c => ({ sid: c.s.id, i: c.i })), tittel: String(r.tittel || TYPES[extra.type]).slice(0, 120), fasit, created: Date.now(), attempts: [], ...extra };
+  const t = { id: newId(), multi: true, emne: cs[0].s.emne, kilder: [...new Set(fasit.map(f => f.sid))], ctx: cs.map(c => ({ sid: c.s.id, i: c.i })), tittel: String(r.tittel || TYPES[extra.type]).slice(0, 120), fasit, created: Date.now(), attempts: [], ...(bgOn() ? { bg: true } : {}), ...extra };
   (S.tasks[MULTI] = S.tasks[MULTI] || []).push(t); store.saveTasks(MULTI);
   st.textContent = `${TYPES[t.type]} laget med ${fasit.length} fasitpunkter fra ${t.kilder.length} kilder.` + (all.length > fasit.length ? ` ${all.length - fasit.length} punkt ble kastet fordi sitatet ikke fantes ordrett i kildene.` : '');
   renderEkList(); openTask(MULTI, t.id);
 }
+function withBg(cs, emne, ids, n) { // sørger for at utdrag om blodgass er med
+  if (!bgOn()) return cs;
+  const bg = bgChunks(emne, ids).sort(() => Math.random() - .5).slice(0, n), key = c => c.s.id + ':' + c.i;
+  return [...bg, ...cs.filter(c => !bg.some(b => key(b) === key(c)))].slice(0, Math.max(cs.length, bg.length));
+}
 async function makeMulti(emne, ids, type) {
-  const st = $('#ekStatus'), cs = chunksFor(emne, ids, 10, ids ? 3 : 2);
+  const st = $('#ekStatus'), cs = withBg(chunksFor(emne, ids, 10, ids ? 3 : 2), emne, ids, 3);
+  if (bgOn() && !bgChunks(emne, ids).length) { st.textContent = 'Fant ikke noe om blodgass i kildene du valgte. Legg inn pensum om blodgass eller syre-base, eller slå av blodgass.'; return; }
   if (cs.length < 2) { st.textContent = 'Fant for lite tekst i kildene du valgte.'; return; }
   const prompt = `Du lager én eksamensoppgave til en sykepleiestudent i emnet «${emne}». Eksamen er en skriftlig skoleeksamen. Oppgaven skal bygge på flere av utdragene under, slik en ekte eksamen knytter sammen flere temaer rundt samme pasient.
 
@@ -1575,7 +1621,7 @@ REGLER:
 - Alt faglig innhold (symptomer, tegn, observasjoner, tiltak, grenseverdier, behandling, begrunnelser) skal komme fra utdragene (<utdrag>). Ikke bruk egen kunnskap. Bruk minst tre ulike utdrag.
 - Utdrag fra sensorveiledninger kan brukes som fagstoff, og caset der kan brukes eller tilpasses.
 - Case-opplysninger skal være realistiske og passe med det utdragene beskriver. Finn ikke på diagnoser, prøvesvar eller tiltak som utdragene ikke dekker.
-- Formuler oppgaven slik en eksamen gjør. Ikke vis til utdragene, kildene eller forelesninger.${PRIO_RULE(emne)}
+- Formuler oppgaven slik en eksamen gjør. Ikke vis til utdragene, kildene eller forelesninger.${PRIO_RULE(emne)}${BG_RULE()}
 - Lag en fasit: 5–14 punkter et godt svar bør inneholde. Hvert punkt skal ha "del" (nummeret på deloppgaven), "punkt" (kort, faglig formulert), "kilde" (id-en til utdraget, f.eks. "U3") og "sitat": 8–40 ord kopiert ORDRETT fra det utdraget som viser at punktet er riktig. Punkter med sitat som ikke finnes ordrett, blir kastet maskinelt.
 - Norsk bokmål.
 
@@ -1592,7 +1638,8 @@ ${utdrag(cs)}`;
   });
 }
 async function makeExam(emne) {
-  const st = $('#ekStatus'), cs = chunksFor(emne, null, 22, 2);
+  const st = $('#ekStatus'), cs = withBg(chunksFor(emne, null, 22, 2), emne, null, 3);
+  if (bgOn() && !bgChunks(emne, null).length) { st.textContent = 'Fant ikke noe om blodgass i pensum for emnet. Legg inn pensum om blodgass eller syre-base, eller slå av blodgass.'; return; }
   if (cs.length < 6) { st.textContent = 'Det er for lite pensum i emnet til en prøveeksamen.'; return; }
   const prof = profileOf(emne);
   const prompt = `Du lager en full prøveeksamen til sykepleiestudenter i emnet «${emne}». Eksamen er en skriftlig skoleeksamen på 4 timer, med case og tilhørende spørsmål.
@@ -1601,12 +1648,12 @@ OPPBYGNING:
 - Følg oppbygningen i de tidligere eksamensoppgavene under <eksempler> så tett som mulig: antall deler, hvilke typer temaer hver del har, hvordan caset utvikler seg, typen spørsmål og poengfordelingen. Til sammen 100 poeng.${prof ? `
 - Prioriter temaene som går igjen på tidligere eksamener (se <prioritering>), men bare der utdragene dekker dem.` : ''}
 - Hver del har en casetekst ("case") og 3–6 oppgaver med poeng. Caset kan utvikle seg fra del til del. En oppgave som ikke handler om caset, skal starte med «(uavhengig av caset)».
-- Start hver oppgave med et verb fra taksonomien (Nevn, Beskriv, Forklar, Tilpass, Vurder …).
+- Start hver oppgave med et verb fra taksonomien (Nevn, Beskriv, Forklar, Tilpass, Vurder …).${bgOn() ? '\n- Minst én del skal ha et blodgassvar i caset, med oppgaver om tolkning (se BLODGASS under).' : ''}
 
 REGLER:
 - Alt faglig innhold skal komme fra utdragene (<utdrag>). Ikke bruk egen kunnskap, og ikke hent faglig innhold fra <eksempler>. Lag ikke oppgaver om noe utdragene ikke dekker.
 - Utdrag fra sensorveiledninger kan brukes som fagstoff.
-- Case-opplysninger skal være realistiske og passe med det utdragene beskriver.
+- Case-opplysninger skal være realistiske og passe med det utdragene beskriver.${BG_RULE()}
 - Lag en fasit: 2–4 punkter per oppgave. Hvert punkt har "del" (oppgavens nummer, fortløpende gjennom hele eksamen: 1, 2, 3 …), "punkt", "kilde" (f.eks. "U3") og "sitat": 8–40 ord kopiert ORDRETT fra det utdraget. Punkter med sitat som ikke finnes ordrett, blir kastet maskinelt.
 - Norsk bokmål.
 
@@ -1634,7 +1681,8 @@ function openTask(sid, tid) {
   const body = exam
     ? t.sections.map(d => `<h3 style="font-size:20px;margin-top:18px">${esc(d.tittel)}</h3>${d.case ? `<div class="case">${esc(d.case)}</div>` : ''}<ol start="${n + 1}">${d.oppgaver.map(o => (n++, `<li>${esc(o.tekst)}${o.poeng ? ` <span class="small muted">(${o.poeng} poeng)</span>` : ''}</li>`)).join('')}</ol>`).join('')
     : `<div class="case">${esc(t.oppgave)}</div>${t.deloppgaver.length ? `<ol>${t.deloppgaver.map(d => `<li>${esc(d)}</li>`).join('')}</ol>` : ''}`;
-  const kilder = t.multi ? `<details class="settings" style="margin:8px 0"><summary>Kilder oppgaven bygger på (${t.kilder.length})</summary><ul class="small">${t.kilder.map(id => `<li>${esc((srcById(id) || GONE).title)}</li>`).join('')}</ul></details>` : '';
+  const hasBg = t.bg || BG_RE.test([t.oppgave, ...(t.deloppgaver || []), ...(t.sections || []).map(d => d.case)].join(' '));
+  const kilder = (hasBg ? bgBox(true) : '') + (t.multi ? `<details class="settings" style="margin:8px 0"><summary>Kilder oppgaven bygger på (${t.kilder.length})</summary><ul class="small">${t.kilder.map(id => `<li>${esc((srcById(id) || GONE).title)}</li>`).join('')}</ul></details>` : '');
   $('#ekWork').innerHTML = `<article class="task">
     <div class="meta"><span class="chip">${esc(s.emne)}</span><span class="chip">${TYPES[t.type] || ''}</span><span class="chip">${esc(s.title)}</span></div>
     <h2 style="font-size:26px">${esc(t.tittel)}</h2>${kilder}
@@ -1711,6 +1759,7 @@ async function claudeFeedback() {
   const opp = t.type === 'eksamen'
     ? t.sections.map(d => `${d.tittel}\n${d.case}`).join('\n\n') + '\n\nOPPGAVER:\n' + t.deloppgaver.map((d, i) => `${i + 1}. ${d}${t.poeng?.[i] ? ` (${t.poeng[i]} poeng)` : ''}`).join('\n')
     : `${t.oppgave}\n${t.deloppgaver.map((d, i) => `${i + 1}. ${d}`).join('\n')}`;
+  const bgNote = t.bg || BG_RE.test(opp) ? `\n\nNORMALVERDIER FOR BLODGASS (oppgitt til studenten): ${bgText()}` : '';
   const prompt = `Du er sensor på en skriftlig sykepleieeksamen. Vurder studentens svar BARE mot fasitpunktene, pensumteksten og eventuelle sensorveiledninger under. Ikke bruk egen kunnskap, og ikke gi karakter.
 
 1. For hvert fasitpunkt: "dekket", "delvis" eller "mangler", med en kort kommentar (én setning). Ved "delvis" eller "mangler": si hva som mangler. Godta egne formuleringer som betyr det samme.
@@ -1721,7 +1770,7 @@ Svar bare med JSON:
 {"punkter":[{"nr":1,"status":"dekket","kommentar":"…"}],"utenfor":[{"student":"…","kommentar":"…"}],"helhet":"…"}
 
 OPPGAVE:
-${opp}
+${opp}${bgNote}
 
 FASITPUNKTER:
 ${t.fasit.map((f, i) => `${i + 1}. (oppgave ${f.del}) ${f.punkt}`).join('\n')}
@@ -2288,7 +2337,7 @@ const fmtTime = t => { const d = new Date(t); return `${d.getDate()}.${d.getMont
 function packForMobile() { // alt mobilen trenger; den store pensumteksten blir igjen (sitatene ligger i kortene)
   return JSON.stringify({ app: 'Øvebanken', type: 'til-mobil', laget: Date.now(),
     sources: S.sources.map(s => s.kind === 'pensum' ? { ...s, text: '' } : s), cards: S.cards, tasks: S.tasks, profiles: S.profiles,
-    settings: { examDate: S.settings.examDate, newPerDay: S.settings.newPerDay } });
+    settings: { examDate: S.settings.examDate, newPerDay: S.settings.newPerDay, blodgass: S.settings.blodgass } });
 }
 function packFromMobile() { // bare fremgang og oppgavesvar
   const cards = {}, tasks = {};
@@ -2312,7 +2361,7 @@ async function mergeIn(v) {
     for (let i = S.sources.length - 1; i >= 0; i--) if (!ids.has(S.sources[i].id)) { const id = S.sources[i].id; S.sources.splice(i, 1); delete S.cards[id]; delete S.tasks[id]; }
     S.sources.sort((a, b) => b.added - a.added);
     if (v.profiles) S.profiles = v.profiles;
-    if (v.settings) for (const k of ['examDate', 'newPerDay']) if (v.settings[k] != null) S.settings[k] = v.settings[k];
+    if (v.settings) for (const k of ['examDate', 'newPerDay', 'blodgass']) if (v.settings[k] != null) S.settings[k] = v.settings[k];
   }
   for (const [sid, list] of Object.entries(v.cards || {})) {
     if (!Array.isArray(list) || !srcById(sid)) continue;

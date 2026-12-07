@@ -1,13 +1,24 @@
-3D-modellen i Øvebanken
+3D-kroppen i Øvebanken – kilder og lisenser
+============================================
 
-Anatomimodellene kommer fra BodyParts3D, © The Database Center for Life Science (DBCLS), lisensiert under
-Creative Commons Attribution 4.0 International (CC BY 4.0).
-- Lisens: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
-- Data: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html
-- Mitsuhashi et al. (2009), BodyParts3D: 3D structure database for anatomical concepts. https://doi.org/10.1093/nar/gkn613
+Mannsfiguren
+- BodyParts3D, © The Database Center for Life Science (DBCLS), lisens CC BY 4.0
+  (versjon 4.0 via human-atlas og versjon 3.0). https://dbarchive.biosciencedbc.jp/en/bodyparts3d/
+- Perifere nerver, lymfeknuter, skjoldbruskkjertel og biskjoldbruskkjertler: Z-Anatomy
+  (Gauthier Kervyn m.fl.), lisens CC BY-SA 4.0. https://github.com/Z-Anatomy/Models-of-human-anatomy
+  Lymfeknutene er vist omtrent 1,7 ganger større enn i kilden, så de blir synlige.
+  Disse delene er flyttet inn i BodyParts3D-figuren og forenklet. Modellfilene som inneholder
+  dem (nerver, lymfe og kjertler i k3/) deles derfor videre under CC BY-SA 4.0.
+  Deler av Z-Anatomy med ikke-kommersiell lisens (indre øre, nyre) er ikke brukt.
+- Ryggmargen er tegnet inn ut fra ryggmargskanalen i virvlene (merket «Tegnet inn» i appen).
 
-Endringer: Delene fra versjon 4.0 (via den åpne gjengivelsen i github.com/ashemag/human-atlas, MIT) og versjon 3.0
-(via github.com/Kevin-Mattheus-Moerman/BodyParts3D) er satt sammen, forenklet, gruppert og gitt norske navn.
-Lunger, lever og enkelte muskler er hentet fra versjon 3.0 og flyttet på plass etter nærliggende strukturer.
-Ryggmarg, perifere nerver og skjoldbruskkjertel finnes ikke i datasettet og er tegnet inn etter plasseringen av
-virvler, blodårer og strupe i modellen.
+Kvinnefiguren
+- HuBMAP Human Reference Atlas, 3D-referanseorganer «Visible Human Female» (VH_F_United v1.3),
+  lisens CC BY 4.0. https://github.com/hubmapconsortium/ccf-3d-reference-object-library
+  Figuren mangler blant annet hodeskalle, ribbein, skulder- og armknokler og de fleste muskler og nerver.
+
+Latinske navn
+- Terminologia Anatomica 2 (FIPAT), via ordlisten i Z-Anatomy.
+
+Alle modellene er forenklet (færre trekanter) og satt sammen for Øvebanken.
+Fagtekstene er skrevet for Øvebanken og er ikke en del av kildene over.

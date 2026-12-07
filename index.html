@@ -170,6 +170,8 @@ nav .uk-tab:hover{background:var(--uk-soft)!important;color:var(--uk)}
 .k3sys i,.k3dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:2px}
 .k3list{display:flex;flex-wrap:wrap;gap:4px 12px;padding:0 0 10px 26px}.k3list .link,.k3res .link{font-size:14px;padding:2px 0}
 .k3res{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 12px}
+.k3lat{font-size:12px;color:var(--muted);font-weight:400}
+.k3seg{display:flex;gap:0;margin:4px 0 10px}.k3seg button{flex:1;padding:7px 8px;font-size:14px;border-radius:0;margin:0}.k3seg button:first-child{border-radius:8px 0 0 8px}.k3seg button:last-child{border-radius:0 8px 8px 0}.k3seg button+button{border-left-width:0}.k3seg button.on{background:var(--uk);color:light-dark(#fff,#062b27);border-color:var(--uk)}
 .k3head{display:flex;justify-content:space-between;align-items:center;margin:14px 0 4px}
 @media(max-width:999px){.k3wrap{height:64vh;min-height:360px}#ukKropp .split{display:flex;flex-direction:column}#ukKropp .side{order:2}#ukKropp .mainc{order:1}}
 .k3load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.1)}
@@ -427,7 +429,7 @@ body.noclaude [data-act=gen],body.noclaude .ai-btn,body.noclaude #ekGo,body.nocl
  </div></div>
 </section>
 <section class="view uk" id="v-ukr" role="tabpanel" hidden>
- <div class="ukbanner"><b>Fagstoff fra andre kilder enn pensum.</b> Quizene viser kilden til hvert svar og er laget for sykepleiernivå, og 3D-kroppen bygger på anatomimodellene i BodyParts3D. Øving på pensumet ditt ligger under <b>Eksamensøving</b>, og den bruker bare kildene du har lagt inn. Ingenting herfra brukes der.</div>
+ <div class="ukbanner"><b>Fagstoff fra andre kilder enn pensum.</b> Quizene viser kilden til hvert svar og er laget for sykepleiernivå, og 3D-kroppen bygger på de åpne anatomimodellene BodyParts3D, Z-Anatomy og HuBMAP (kvinnefiguren). Øving på pensumet ditt ligger under <b>Eksamensøving</b>, og den bruker bare kildene du har lagt inn. Ingenting herfra brukes der.</div>
  <div class="uksub" role="tablist"><button role="tab" data-uk="quiz" aria-selected="true">Quizer</button><button role="tab" data-uk="kropp" aria-selected="false">3D-kropp</button></div>
  <div id="ukQuiz">
  <div class="split"><aside class="side">
@@ -443,12 +445,14 @@ body.noclaude [data-act=gen],body.noclaude .ai-btn,body.noclaude #ekGo,body.nocl
  </div></div>
  </div>
  <div id="ukKropp" hidden><div class="split"><aside class="side">
-  <label for="k3q">Søk</label><input id="k3q" type="search" placeholder="F.eks. milt, puls, injeksjon" autocomplete="off"><div id="k3res" class="k3res"></div>
-  <label for="k3skin">Hud: gjennomsiktighet</label><input id="k3skin" type="range" min="0" max="100" step="5" style="padding:0">
+  <div class="k3seg" role="group" aria-label="Figur"><button data-k3fig="mann">Mann</button><button data-k3fig="kvinne">Kvinne</button></div>
+  <label for="k3q">Søk</label><input id="k3q" type="search" placeholder="F.eks. milt, nervus ulnaris, injeksjon" autocomplete="off"><div id="k3res" class="k3res"></div>
+  <label for="k3skin">Hud</label><div class="k3seg" role="group" aria-label="Hud"><button data-k3hud="1">Hel</button><button data-k3hud="0.3">Gjennomsiktig</button><button data-k3hud="0">Uten</button></div>
+  <input id="k3skin" type="range" min="0" max="100" step="5" style="padding:0" aria-label="Hvor mye huden dekker">
   <div class="k3head"><b>Vis</b><span><button class="link" id="k3allOn">Alle</button> · <button class="link" id="k3allOff">Ingen</button></span></div>
   <div id="k3sys"></div>
   <p class="note">Dra for å rotere, rull eller knip for å zoome, og dra med høyre museknapp, Shift eller to fingre for å flytte. Trykk på en del for å se hva det er. Lagene lastes ned første gang du slår dem på.</p>
-  <p class="small muted" style="margin-top:8px"><span id="k3src"></span> <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener">Lisens</a></p>
+  <p class="small muted" style="margin-top:8px"><span id="k3src"></span> <a href="k3/LISENS.txt" target="_blank" rel="noopener">Kilder og lisenser</a></p>
  </aside><div class="mainc">
   <div id="k3wrap" class="k3wrap"><canvas id="k3c" aria-label="3D-modell av kroppen"></canvas><div id="k3load" class="k3load" hidden></div><div id="k3info" class="card ukcard k3info"></div>
    <div class="k3tools"><button data-k3v="front">Forfra</button><button data-k3v="back">Bakfra</button><button data-k3v="venstre">Venstre side</button><button data-k3v="hoyre">Høyre side</button><button data-k3v="reset">Nullstill</button></div></div>
@@ -2680,9 +2684,10 @@ $('#ukReset').onclick = e => {
   lsSet('ob-ukr', {}); delete b.dataset.armed; b.textContent = 'Nullstill resultatene'; ukrFill();
 };
 /*K3START*/
-/* ---------- 3D-kropp: BodyParts3D-modeller (DBCLS, CC BY 4.0), egen WebGL-motor ----------
-   Filene ligger i k3/: kropp.json (navn, lag, deler) og én .bin.gz per lag, som lastes når laget slås på. */
-const K3 = { gl: null, man: null, on: {}, loaded: {}, loading: {}, alphaSkin: .22, sel: -1, selPart: -1, only: -1, yaw: .3, pitch: .06, dist: 3.7, tgt: [0, .87, 0] };
+/* ---------- 3D-kropp: BodyParts3D (DBCLS, CC BY 4.0), Z-Anatomy (CC BY-SA 4.0) og HuBMAP HRA (CC BY 4.0), egen WebGL-motor ----------
+   Filene ligger i k3/: kropp.json (mann) og kvinne.json, og én fil per lag som lastes når laget slås på. */
+const K3 = { gl: null, man: null, on: {}, loaded: {}, loading: {}, alphaSkin: 1, fig: 'mann', gen: 0, sel: -1, selPart: -1, only: -1, yaw: .3, pitch: .06, dist: 3.7, tgt: [0, .87, 0] };
+window.K3 = K3; // for feilsøking
 const K3_HOME = { yaw: .3, pitch: .06, dist: 3.7, tgt: [0, .87, 0] };
 const k3hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 function k3mat() {
@@ -2712,12 +2717,13 @@ function k3init(canvas) {
   return true;
 }
 async function k3fetchLayer(li) { // henter og pakker ut ett lag
-  const L = K3.man.lag[li]; if (!L.f) return;
+  const gen = K3.gen, L = K3.man.lag[li]; if (!L.f) return;
   if (!('DecompressionStream' in window)) throw new Error('Nettleseren er for gammel til å vise modellen. Oppdater den og prøv igjen.');
   const r = await fetch('k3/' + L.f[0]); if (!r.ok) throw new Error('Fant ikke modellfilen ' + L.f[0] + '.');
   const b64 = (await r.text()).trim(), bin = atob(b64), u8 = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   const buf = await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  if (gen !== K3.gen) return; // byttet figur mens laget lastet
   const gl = K3.gl, man = K3.man, parts = man.p.map((p, i) => ({ p, i })).filter(x => x.p[0] === li);
   const nv = parts.reduce((a, x) => a + x.p[3], 0), ni = parts.reduce((a, x) => a + x.p[5], 0);
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), idx = new Uint32Array(ni);
@@ -2742,7 +2748,7 @@ async function k3fetchLayer(li) { // henter og pakker ut ett lag
   L3.parts = parts.map(x => x.i); K3.loaded[li] = L3;
 }
 function k3pins() { // små kuler for kliniske punkter, bygget i nettleseren
-  const gl = K3.gl, man = K3.man, li = man.lag.findIndex(l => l.id === 'klinikk'), pos = [], nor = [], idx = [], seg = 12, ring = 8, r = .011;
+  const gl = K3.gl, man = K3.man, li = man.lag.findIndex(l => l.id === 'klinikk'); if (li < 0 || !man.pins?.length) return; const pos = [], nor = [], idx = [], seg = 12, ring = 8, r = .011;
   man.pins.forEach(pn => {
     const si = man.s.length, mn = [9, 9, 9], mx = [-9, -9, -9];
     pn.p.forEach(q => q.forEach((v, k) => { mn[k] = Math.min(mn[k], v); mx[k] = Math.max(mx[k], v); }));
@@ -2763,7 +2769,7 @@ function k3pins() { // små kuler for kliniske punkter, bygget i nettleseren
 }
 async function k3ensure() { // laster lag som er slått på, men ikke lastet ennå
   const man = K3.man, need = man.lag.map((l, i) => i).filter(i => K3.on[man.lag[i].id] && !K3.loaded[i] && !K3.loading[i] && man.lag[i].f);
-  if (!need.length) return;
+  if (!need.length) { if (!Object.values(K3.loading).some(Boolean)) $('#k3load').hidden = true; return; }
   const st = $('#k3load'), total = need.reduce((a, i) => a + man.lag[i].f[1], 0); let got = 0, err = '';
   st.hidden = false; st.textContent = 'Laster modell … 0 %';
   await Promise.all(need.map(async i => { K3.loading[i] = 1; try { await k3fetchLayer(i); } catch (e) { err = String(e.message || e); } K3.loading[i] = 0; got += man.lag[i].f[1]; st.textContent = `Laster modell … ${Math.round(got / total * 100)} %`; k3req(); }));
@@ -2781,12 +2787,13 @@ function k3draw() {
   gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
   gl.useProgram(K3.p); const u = n => gl.getUniformLocation(K3.p, n); gl.uniformMatrix4fv(u('M'), false, k3mat()); gl.uniform3fv(u('E'), K3.eye);
   const t = performance.now() / 1000, man = K3.man, hud = man.lag.findIndex(l => l.id === 'hud');
-  const pass = glass => { for (const [li, L] of Object.entries(K3.loaded)) { if ((+li === hud) !== glass) continue; k3bind(K3.p, L);
+  const solid = K3.alphaSkin > .98 || K3.only >= 0;
+  const pass = glass => { for (const [li, L] of Object.entries(K3.loaded)) { if ((+li === hud && !solid) !== glass) continue; k3bind(K3.p, L);
     for (const pi of L.parts) { const P = K3.parts[pi]; if (!k3vis(P.s)) continue; const S = man.s[P.s];
-      gl.uniform3fv(u('C'), S.rgb || (S.rgb = k3hex(S.c))); gl.uniform1f(u('A'), glass && K3.only < 0 ? K3.alphaSkin : 1);
+      gl.uniform3fv(u('C'), S.rgb || (S.rgb = k3hex(S.c))); gl.uniform1f(u('A'), glass ? K3.alphaSkin : 1);
       gl.uniform1f(u('H'), P.s === K3.sel ? (pi === K3.selPart ? .7 : .45) + .3 * Math.sin(t * 4) : 0); gl.drawElements(gl.TRIANGLES, P.n, gl.UNSIGNED_INT, P.o * 4); } } };
   gl.disable(gl.BLEND); gl.depthMask(true); pass(false);
-  if (K3.alphaSkin > 0 || K3.only >= 0) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(K3.alphaSkin > .9 || K3.only >= 0); pass(true); gl.depthMask(true); }
+  if (!solid && K3.alphaSkin > 0) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(K3.alphaSkin > .9); pass(true); gl.depthMask(true); }
 }
 function k3pick(x, y) {
   const gl = K3.gl, c = K3.canvas, w = c.width, h = c.height, man = K3.man, hud = man.lag.findIndex(l => l.id === 'hud');
@@ -2805,11 +2812,11 @@ function k3pick(x, y) {
 /* ---- grensesnitt ---- */
 let k3raf = 0;
 function k3req() { if (!k3raf) k3raf = requestAnimationFrame(() => { k3raf = 0; k3draw(); if (K3.sel >= 0 && !$('#ukKropp').hidden && !$('#v-ukr').hidden) k3req(); }); }
-function k3save() { lsSet('ob-k3b', { on: K3.on, a: K3.alphaSkin }); }
+function k3save() { lsSet('ob-k3c', { on: K3.on, a: K3.alphaSkin, fig: K3.fig }); }
 function k3side() {
   const man = K3.man, by = id => man.s.map((s, i) => ({ s, i })).filter(x => x.s.l === id).sort((a, b) => a.s.n.localeCompare(b.s.n, 'nb', { numeric: true }));
   $('#k3sys').innerHTML = man.lag.map(y => `<details class="k3sys"><summary><label onclick="event.stopPropagation()"><input type="checkbox" data-sys="${y.id}" ${K3.on[y.id] ? 'checked' : ''}><i style="background:${y.c}"></i>${esc(y.n)}</label><span class="small muted">${by(y.id).length || ''}</span></summary>
-    <div class="k3list">${by(y.id).map(x => `<button class="link" data-s="${x.i}">${esc(x.s.n)}</button>`).join('')}</div></details>`).join('');
+    <div class="k3list">${by(y.id).map(x => `<button class="link" data-s="${x.i}">${esc(x.s.n)}${x.s.lat ? ` <i class="k3lat">${esc(x.s.lat)}</i>` : ''}</button>`).join('')}</div></details>`).join('');
   $('#k3sys').querySelectorAll('[data-sys]').forEach(c => c.onchange = () => { K3.on[c.dataset.sys] = c.checked; K3.only = -1; k3save(); k3info(); k3ensure(); k3req(); });
   $('#k3sys').querySelectorAll('[data-s]').forEach(b => b.onclick = () => k3select(+b.dataset.s, -1, true));
 }
@@ -2824,11 +2831,11 @@ function k3info() {
   const man = K3.man, S = man?.s[K3.sel], el = $('#k3info');
   el.hidden = !S && matchMedia('(max-width: 600px)').matches;
   if (!S) { el.innerHTML = '<p class="small muted" style="margin:0">Trykk på en del av kroppen, eller velg i listen, for å se hva det er.</p>'; return; }
-  const y = man.lag.find(x => x.id === S.l), part = K3.selPart >= 0 ? man.p[K3.selPart][6] : '';
-  const grp = !S.pin && part && (S.l === 'smaakar' || /^(Andre|Små)/.test(S.n));
+  const y = man.lag.find(x => x.id === S.l), part = K3.selPart >= 0 ? man.p[K3.selPart][6] : '', plat = K3.selPart >= 0 ? man.p[K3.selPart][7] : '';
+  const grp = !S.pin && part && part.toLowerCase() !== (S.n || '').toLowerCase() && !(plat && plat === S.lat);
   el.innerHTML = `<div class="meta" style="margin-bottom:6px"><span class="chip"><i class="k3dot" style="background:${y.c}"></i>${esc(y.n)}</span>${S.d ? '<span class="chip" title="Ikke med i skanningen. Tegnet inn etter plasseringen av kar, knokler og strupe i modellen.">Tegnet inn</span>' : ''}</div>
     <h3 style="margin:0;font-size:19px">${esc(S.n)}</h3>${S.lat ? `<p class="small muted" style="margin:2px 0 0;font-style:italic">${esc(S.lat)}</p>` : ''}
-    ${grp ? `<p class="small" style="margin:6px 0 0">Valgt del: <i>${esc(part)}</i> <span class="muted">(engelsk navn i datasettet)</span></p>` : ''}
+    ${grp ? `<p class="small" style="margin:6px 0 0">Valgt del: ${plat ? `<i>${esc(plat)}</i> <span class="muted">(${esc(part)})</span>` : `<i>${esc(part)}</i> <span class="muted">(engelsk navn i datasettet)</span>`}</p>` : ''}
     ${S.t ? `<p style="margin:8px 0 10px">${esc(S.t)}</p>` : '<div style="height:8px"></div>'}
     <div class="actions" style="margin:0">${K3.only === K3.sel ? '<button id="k3all">Vis alt igjen</button>' : '<button id="k3only">Vis bare denne</button>'}<button id="k3focus">Zoom inn</button><button class="link" id="k3x">Lukk</button></div>`;
   $('#k3x').onclick = () => { K3.sel = -1; K3.selPart = -1; k3info(); k3req(); };
@@ -2863,28 +2870,44 @@ function k3controls(c) {
   c.addEventListener('contextmenu', e => e.preventDefault());
   new ResizeObserver(() => k3req()).observe(c);
 }
+async function k3loadFig(fig) { // henter manifestet for mann eller kvinne og nullstiller det som var lastet
+  const gl = K3.gl, gen = ++K3.gen;
+  for (const L of Object.values(K3.loaded)) { gl.deleteBuffer(L.bp); gl.deleteBuffer(L.bn); gl.deleteBuffer(L.bi); }
+  K3.loaded = {}; K3.loading = {}; K3.parts = []; K3.sel = -1; K3.selPart = -1; K3.only = -1; K3.fig = fig;
+  $('#k3load').hidden = false; $('#k3load').textContent = 'Laster modell …';
+  let man;
+  try { const r = await fetch(fig === 'kvinne' ? 'k3/kvinne.json' : 'k3/kropp.json'); if (!r.ok) throw new Error(); man = await r.json(); }
+  catch { $('#k3load').textContent = 'Fant ikke modellfilene. Sjekk nettforbindelsen og prøv igjen.'; return false; }
+  if (gen !== K3.gen) return false;
+  K3.man = man; const saved = lsGet('ob-k3c', null);
+  man.lag.forEach(y => { if (K3.on[y.id] == null) K3.on[y.id] = saved?.on?.[y.id] ?? !!y.on; });
+  k3pins(); k3side(); k3info();
+  $('#k3src').textContent = man.kilde;
+  document.querySelectorAll('[data-k3fig]').forEach(b => b.classList.toggle('on', b.dataset.k3fig === fig));
+  $('#k3q').value = ''; $('#k3res').innerHTML = '';
+  return true;
+}
+function k3setSkin(a) { K3.alphaSkin = a; $('#k3skin').value = Math.round(a * 100); document.querySelectorAll('[data-k3hud]').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.k3hud - a) < .01)); k3save(); k3req(); }
 async function k3open() {
   if (K3.gl) { k3req(); return; }
   if (!k3init($('#k3c'))) { $('#k3wrap').innerHTML = '<div class="answer warn">Enheten eller nettleseren støtter ikke 3D-grafikken som trengs (WebGL).</div>'; return; }
-  $('#k3load').hidden = false; $('#k3load').textContent = 'Laster modell …';
-  try { const r = await fetch('k3/kropp.json'); if (!r.ok) throw new Error(); K3.man = await r.json(); }
-  catch { $('#k3load').textContent = 'Fant ikke modellfilene. Sjekk nettforbindelsen og prøv igjen.'; K3.gl = null; return; }
-  const man = K3.man, saved = lsGet('ob-k3b', null);
-  K3.parts = []; man.lag.forEach(y => K3.on[y.id] = saved?.on?.[y.id] ?? !!y.on);
+  const saved = lsGet('ob-k3c', null);
   if (saved?.a != null) K3.alphaSkin = saved.a;
-  k3pins(); k3controls($('#k3c')); k3side(); k3info();
-  $('#k3src').textContent = man.kilde;
-  $('#k3skin').value = Math.round(K3.alphaSkin * 100);
-  $('#k3skin').oninput = () => { K3.alphaSkin = $('#k3skin').value / 100; k3save(); k3req(); };
-  $('#k3allOn').onclick = () => { man.lag.forEach(y => K3.on[y.id] = true); K3.only = -1; k3save(); k3side(); k3ensure(); k3req(); };
-  $('#k3allOff').onclick = () => { man.lag.forEach(y => K3.on[y.id] = false); K3.only = -1; k3save(); k3side(); k3req(); };
+  if (!await k3loadFig(saved?.fig === 'kvinne' ? 'kvinne' : 'mann')) { K3.gl = null; return; }
+  k3controls($('#k3c'));
+  k3setSkin(K3.alphaSkin);
+  $('#k3skin').oninput = () => k3setSkin($('#k3skin').value / 100);
+  document.querySelectorAll('[data-k3hud]').forEach(b => b.onclick = () => k3setSkin(+b.dataset.k3hud));
+  document.querySelectorAll('[data-k3fig]').forEach(b => b.onclick = async () => { if (b.dataset.k3fig === K3.fig) return; if (await k3loadFig(b.dataset.k3fig)) { k3save(); await k3ensure(); } k3req(); });
+  $('#k3allOn').onclick = () => { K3.man.lag.forEach(y => K3.on[y.id] = true); K3.only = -1; k3save(); k3side(); k3ensure(); k3req(); };
+  $('#k3allOff').onclick = () => { K3.man.lag.forEach(y => K3.on[y.id] = false); K3.only = -1; k3save(); k3side(); k3req(); };
   document.querySelectorAll('[data-k3v]').forEach(b => b.onclick = () => k3view(b.dataset.k3v));
-  $('#k3q').oninput = () => { const q = $('#k3q').value.trim().toLowerCase(), r = $('#k3res');
+  $('#k3q').oninput = () => { const man = K3.man, q = $('#k3q').value.trim().toLowerCase(), r = $('#k3res');
     if (!q) { r.innerHTML = ''; return; }
     const hit = new Set(); man.s.forEach((s, i) => { if ((s.n + ' ' + (s.lat || '') + ' ' + (s.t || '')).toLowerCase().includes(q)) hit.add(i); });
-    if (hit.size < 8) man.p.forEach(p => { if (String(p[6]).toLowerCase().includes(q)) hit.add(p[1]); });
+    if (hit.size < 8) man.p.forEach(p => { if ((p[6] + ' ' + (p[7] || '')).toLowerCase().includes(q)) hit.add(p[1]); });
     const hits = [...hit].slice(0, 10);
-    r.innerHTML = hits.length ? hits.map(i => `<button class="link" data-s="${i}">${esc(man.s[i].n)}</button>`).join('') : '<span class="small muted">Ingen treff</span>';
+    r.innerHTML = hits.length ? hits.map(i => `<button class="link" data-s="${i}">${esc(man.s[i].n)}${man.s[i].lat ? ` <i class="k3lat">${esc(man.s[i].lat)}</i>` : ''}</button>`).join('') : '<span class="small muted">Ingen treff</span>';
     r.querySelectorAll('[data-s]').forEach(b => b.onclick = () => k3select(+b.dataset.s, -1, true)); };
   await k3ensure(); k3req();
 }

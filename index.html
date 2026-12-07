@@ -2751,7 +2751,7 @@ async function k3fetchLayer(li) { // henter og pakker ut ett lag
       nor[a] += nx; nor[a + 1] += ny; nor[a + 2] += nz; nor[b] += nx; nor[b + 1] += ny; nor[b + 2] += nz; nor[c] += nx; nor[c + 1] += ny; nor[c + 2] += nz;
       idx[io + k] = f[k] + vo; idx[io + k + 1] = f[k + 1] + vo; idx[io + k + 2] = f[k + 2] + vo;
     }
-    const P = { s: p[1], o: io, n: p[5], li }, fd = man.fib?.[i];
+    const P = { s: p[1], o: io, n: p[5], li, sd: /\bleft\b/i.test(p[6]) ? 'l' : /\bright\b/i.test(p[6]) ? 'r' : '' }, fd = man.fib?.[i];
     if (fd) { // fiberretning: to akser vinkelrett på fibrene, så stripene går langs fibrene
       const l = Math.hypot(...fd), F = fd.map(x => x / l), r = Math.abs(F[2]) < .9 ? [0, 0, 1] : [1, 0, 0];
       let A = [F[1] * r[2] - F[2] * r[1], F[2] * r[0] - F[0] * r[2], F[0] * r[1] - F[1] * r[0]]; const la = Math.hypot(...A); A = A.map(x => x / la);
@@ -2814,7 +2814,7 @@ function k3draw() {
     for (const pi of L.parts) { const P = K3.parts[pi]; if (!k3vis(P.s)) continue; const S = man.s[P.s];
       const rgb = S.rgb || (S.rgb = k3hex(S.c)); gl.uniform3fv(u('C'), P.v ? rgb.map(x => Math.min(1, x * P.v)) : rgb);
       if (P.F) { gl.uniform3fv(u('FT'), P.F); gl.uniform3fv(u('FA'), P.A); gl.uniform3fv(u('FB'), P.B); gl.uniform1f(u('FK'), 1); gl.uniform1f(u('FS'), fs); } else { gl.uniform1f(u('FK'), 0); gl.uniform1f(u('FS'), 0); } gl.uniform1f(u('A'), glass ? K3.alphaSkin : 1);
-      gl.uniform1f(u('H'), P.s === K3.sel && (K3.selPart < 0 || pi === K3.selPart) ? .6 + .3 * Math.sin(t * 4) : 0); gl.drawElements(gl.TRIANGLES, P.n, gl.UNSIGNED_INT, P.o * 4); } } };
+      gl.uniform1f(u('H'), P.s === K3.sel && (K3.selPart < 0 || P.sd === K3.parts[K3.selPart]?.sd) ? .6 + .3 * Math.sin(t * 4) : 0); gl.drawElements(gl.TRIANGLES, P.n, gl.UNSIGNED_INT, P.o * 4); } } };
   gl.disable(gl.BLEND); gl.depthMask(true); pass(false); gl.disable(gl.POLYGON_OFFSET_FILL);
   if (!solid && K3.alphaSkin > 0) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(K3.alphaSkin > .9); pass(true); gl.depthMask(true); gl.disable(gl.POLYGON_OFFSET_FILL); }
 }
@@ -2855,7 +2855,7 @@ function k3info() {
   el.hidden = !S && matchMedia('(max-width: 600px)').matches;
   if (!S) { el.innerHTML = '<p class="small muted" style="margin:0">Trykk på en del av kroppen, eller velg i listen, for å se hva det er.</p>'; return; }
   const y = man.lag.find(x => x.id === S.l), part = K3.selPart >= 0 ? man.p[K3.selPart][6] : '', plat = K3.selPart >= 0 ? man.p[K3.selPart][7] : '';
-  const grp = !S.pin && part && part.toLowerCase() !== (S.n || '').toLowerCase() && !(plat && plat === S.lat);
+  const grp = !S.pin && part && part.toLowerCase() !== (S.n || '').toLowerCase() && !(plat && plat === S.lat) && !(S.lat && part.toLowerCase().includes(S.lat.toLowerCase()));
   el.innerHTML = `<div class="meta" style="margin-bottom:6px"><span class="chip"><i class="k3dot" style="background:${y.c}"></i>${esc(y.n)}</span>${S.d ? '<span class="chip" title="Ikke med i skanningen. Tegnet inn etter plasseringen av kar, knokler og strupe i modellen.">Tegnet inn</span>' : ''}</div>
     ${S.lat ? `<h3 style="margin:0;font-size:19px;font-style:italic">${esc(k3cap(S.lat))}</h3>${S.lat.toLowerCase() !== S.n.toLowerCase() ? `<p class="small muted" style="margin:2px 0 0">${esc(S.n)}</p>` : ''}` : `<h3 style="margin:0;font-size:19px">${esc(S.n)}</h3>`}
     ${grp ? `<p class="small" style="margin:6px 0 0">Valgt del: ${plat ? `<i>${esc(plat)}</i> <span class="muted">(${esc(part)})</span>` : `<i>${esc(part)}</i> <span class="muted">(engelsk navn i datasettet)</span>`}</p>` : ''}

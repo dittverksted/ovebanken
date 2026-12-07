@@ -2709,7 +2709,7 @@ function k3mat() {
 function k3init(canvas) {
   const gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
   if (!gl || !gl.getExtension('OES_element_index_uint')) return false;
-  K3.gl = gl; K3.canvas = canvas;
+  K3.gl = gl; K3.canvas = canvas; const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT); K3.hp = !!(hp && hp.precision >= 20);
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
   const prog = (vs, fs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); return p; };
   K3.p = prog(`attribute vec3 p;attribute vec3 n;uniform mat4 M;varying vec3 N;varying vec3 W;void main(){N=n;W=p;gl_Position=M*vec4(p,1.);}`,
@@ -2718,10 +2718,10 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 N;varying vec3 W;uniform vec3 C;uniform float A;uniform float H;uniform vec3 E;void main(){vec3 n=normalize(N);vec3 v=normalize(E-W);if(dot(n,v)<0.)n=-n;
+varying vec3 N;varying vec3 W;uniform vec3 C;uniform float A;uniform float H;uniform vec3 E;uniform vec3 FT;uniform vec3 FA;uniform vec3 FB;uniform float FS;uniform float FK;void main(){vec3 n=normalize(N);vec3 v=normalize(E-W);if(dot(n,v)<0.)n=-n;
      vec3 l1=normalize(vec3(.35,.8,.55));float d=max(dot(n,l1),0.)*.62+max(dot(n,normalize(vec3(-.6,.25,-.45))),0.)*.22+max(dot(n,v),0.)*.18+.2;
      float sp=pow(max(dot(reflect(-l1,n),v),0.),24.)*.18;float rim=pow(1.-max(dot(n,v),0.),3.)*.12;
-     vec3 c=C*d+sp+rim;c=mix(c,vec3(1.,.82,.2),H*.5);gl_FragColor=vec4(min(c,1.)*A,A);}`);
+     vec3 h=normalize(l1+v);float th=dot(FT,h);float an=pow(sqrt(max(1.-th*th,0.)),60.)*.16*FK;float wob=sin(dot(W,FT)*260.)*1.3+sin(dot(W,FT)*97.+dot(W,FA)*40.)*.9;float st=(sin(dot(W,FA)*2300.+wob)*.55+sin(dot(W,FB)*1700.+wob*1.4+1.7)*.45)*FS;vec3 c=C*(d*(1.+st*.11))+sp*(1.-FK*.6)+an+rim;c=mix(c,vec3(1.,.82,.2),H*.5);gl_FragColor=vec4(min(c,1.)*A,A);}`);
   K3.pp = prog(`attribute vec3 p;uniform mat4 M;void main(){gl_Position=M*vec4(p,1.);}`, `precision mediump float;uniform vec3 C;void main(){gl_FragColor=vec4(C,1.);}`);
   K3.fb = gl.createFramebuffer(); K3.tex = gl.createTexture(); K3.rb = gl.createRenderbuffer();
   return true;
@@ -2748,7 +2748,14 @@ async function k3fetchLayer(li) { // henter og pakker ut ett lag
       nor[a] += nx; nor[a + 1] += ny; nor[a + 2] += nz; nor[b] += nx; nor[b + 1] += ny; nor[b + 2] += nz; nor[c] += nx; nor[c + 1] += ny; nor[c + 2] += nz;
       idx[io + k] = f[k] + vo; idx[io + k + 1] = f[k + 1] + vo; idx[io + k + 2] = f[k + 2] + vo;
     }
-    K3.parts[i] = { s: p[1], o: io, n: p[5], li };
+    const P = { s: p[1], o: io, n: p[5], li }, fd = man.fib?.[i];
+    if (fd) { // fiberretning: to akser vinkelrett på fibrene, så stripene går langs fibrene
+      const l = Math.hypot(...fd), F = fd.map(x => x / l), r = Math.abs(F[2]) < .9 ? [0, 0, 1] : [1, 0, 0];
+      let A = [F[1] * r[2] - F[2] * r[1], F[2] * r[0] - F[0] * r[2], F[0] * r[1] - F[1] * r[0]]; const la = Math.hypot(...A); A = A.map(x => x / la);
+      P.F = F; P.A = A; P.B = [F[1] * A[2] - F[2] * A[1], F[2] * A[0] - F[0] * A[2], F[0] * A[1] - F[1] * A[0]];
+    }
+    if (man.lag[li].id === 'muskler') P.v = .9 + ((i * 2654435761 >>> 0) % 1000) / 1000 * .2; // litt ulik farge, så musklene skilles fra hverandre
+    K3.parts[i] = P;
     vo += p[3]; io += p[5];
   }
   const L3 = { bp: gl.createBuffer(), bn: gl.createBuffer(), bi: gl.createBuffer() };
@@ -2798,11 +2805,13 @@ function k3draw() {
   gl.useProgram(K3.p); const u = n => gl.getUniformLocation(K3.p, n); gl.uniformMatrix4fv(u('M'), false, k3mat()); gl.uniform3fv(u('E'), K3.eye);
   const t = performance.now() / 1000, man = K3.man, hud = man.lag.findIndex(l => l.id === 'hud');
   const solid = K3.alphaSkin > .98 || K3.only >= 0;
+  const fs = K3.hp ? Math.max(0, Math.min(1, (1.6 - K3.dist) / 1.1)) : 0; // fiberstriper bare når man er zoomet inn
   const pass = glass => { for (const [li, L] of Object.entries(K3.loaded)) { if ((+li === hud && !solid) !== glass) continue; k3bind(K3.p, L);
     if (+li === hud) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -4); } else gl.disable(gl.POLYGON_OFFSET_FILL); // huden vinner over det som ligger rett under
     for (const pi of L.parts) { const P = K3.parts[pi]; if (!k3vis(P.s)) continue; const S = man.s[P.s];
-      gl.uniform3fv(u('C'), S.rgb || (S.rgb = k3hex(S.c))); gl.uniform1f(u('A'), glass ? K3.alphaSkin : 1);
-      gl.uniform1f(u('H'), P.s === K3.sel ? (pi === K3.selPart ? .7 : .45) + .3 * Math.sin(t * 4) : 0); gl.drawElements(gl.TRIANGLES, P.n, gl.UNSIGNED_INT, P.o * 4); } } };
+      const rgb = S.rgb || (S.rgb = k3hex(S.c)); gl.uniform3fv(u('C'), P.v ? rgb.map(x => Math.min(1, x * P.v)) : rgb);
+      if (P.F) { gl.uniform3fv(u('FT'), P.F); gl.uniform3fv(u('FA'), P.A); gl.uniform3fv(u('FB'), P.B); gl.uniform1f(u('FK'), 1); gl.uniform1f(u('FS'), fs); } else { gl.uniform1f(u('FK'), 0); gl.uniform1f(u('FS'), 0); } gl.uniform1f(u('A'), glass ? K3.alphaSkin : 1);
+      gl.uniform1f(u('H'), P.s === K3.sel && (K3.selPart < 0 || pi === K3.selPart) ? .6 + .3 * Math.sin(t * 4) : 0); gl.drawElements(gl.TRIANGLES, P.n, gl.UNSIGNED_INT, P.o * 4); } } };
   gl.disable(gl.BLEND); gl.depthMask(true); pass(false); gl.disable(gl.POLYGON_OFFSET_FILL);
   if (!solid && K3.alphaSkin > 0) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(K3.alphaSkin > .9); pass(true); gl.depthMask(true); gl.disable(gl.POLYGON_OFFSET_FILL); }
 }

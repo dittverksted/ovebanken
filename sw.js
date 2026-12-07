@@ -1,5 +1,5 @@
 // Øvebanken: virker uten nett. Henter ny versjon i bakgrunnen og bruker den neste gang appen åpnes.
-const CACHE = 'ovebanken-202612071219';
+const CACHE = 'ovebanken-202612071306';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

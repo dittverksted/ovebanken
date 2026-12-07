@@ -154,6 +154,25 @@ nav .uk-tab:hover{background:var(--uk-soft)!important;color:var(--uk)}
 .spmode span{display:grid;gap:2px}.spmode small{color:var(--muted);font-size:13px;font-weight:400}
 .outside{color:var(--uk-ink);background:var(--uk-soft);border-radius:4px;padding:0 3px}
 .outnote{border-left:3px solid var(--uk);background:var(--uk-soft);color:var(--uk-ink);border-radius:8px;padding:8px 12px;font-size:14px}
+.uksub{display:flex;gap:6px;margin:0 0 18px}
+.uksub button{border-radius:999px;padding:8px 16px}
+.uksub button[aria-selected=true]{background:var(--uk);border-color:var(--uk);color:light-dark(#fff,#062a26)}
+.k3wrap{position:relative;height:min(76vh,780px);min-height:420px;border:1px solid var(--line);border-radius:16px;background:radial-gradient(ellipse at 50% 40%,var(--uk-soft),var(--bg) 75%);overflow:hidden}
+.k3wrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.k3tools{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 20px)}
+.k3tools button{padding:6px 10px;font-size:13px;background:color-mix(in srgb,var(--bg) 85%,transparent)}
+.k3sys{border-bottom:1px solid var(--line)}
+.k3sys summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;cursor:pointer}
+.k3sys summary label{display:flex;align-items:center;gap:8px;margin:0;font-weight:500;cursor:pointer}
+.k3sys input,.k3dot{width:18px;height:18px;margin:0;flex:none;accent-color:var(--uk)}
+.k3sys i,.k3dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:2px}
+.k3list{display:flex;flex-wrap:wrap;gap:4px 12px;padding:0 0 10px 26px}.k3list .link,.k3res .link{font-size:14px;padding:2px 0}
+.k3res{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 12px}
+.k3head{display:flex;justify-content:space-between;align-items:center;margin:14px 0 4px}
+@media(max-width:999px){.k3wrap{height:64vh;min-height:360px}#ukKropp .split{display:flex;flex-direction:column}#ukKropp .side{order:2}#ukKropp .mainc{order:1}}
+.k3info{position:absolute;right:12px;bottom:12px;left:auto;top:auto;height:auto;min-height:0!important;gap:0!important;padding:16px 18px!important;max-width:340px;max-height:calc(100% - 70px);overflow:auto;margin:0;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.k3info:has(p.muted:only-child){max-width:300px;padding:10px 14px}
+@media(max-width:600px){.k3info{left:8px;right:8px;bottom:8px;max-width:none;max-height:48%;padding:12px 14px}.k3info p{font-size:15px}.k3tools button{padding:5px 8px;font-size:12px}}
 .ukgh h3{margin:0;font-size:16px;color:var(--uk-ink)}
 .ukq{display:grid;gap:6px;text-align:left;align-content:start;padding:16px;border:1px solid var(--line);border-top:4px solid var(--uk);border-radius:14px;background:var(--bg);min-height:118px}
 .ukq b{font-size:17px;color:var(--ink)}
@@ -392,7 +411,9 @@ body.noclaude [data-act=gen],body.noclaude .ai-btn,body.noclaude #ekGo,body.nocl
  </div></div>
 </section>
 <section class="view uk" id="v-ukr" role="tabpanel" hidden>
- <div class="ukbanner"><b>Eget område – ikke pensum.</b> Quizene her bygger på retningslinjer og fagstoff <i>utenfor</i> BSY-321, og hvert svar viser kilden. De er laget for sykepleiernivå, med vekt på det du observerer og gjør, og noe mer anatomi og fysiologi. Ingenting her brukes i kortene, eksamenstreningen, Spør, planen eller statistikken din.</div>
+ <div class="ukbanner"><b>Eget område – ikke pensum.</b> Innholdet her bygger på retningslinjer og fagstoff <i>utenfor</i> BSY-321. Quizene viser kilden til hvert svar og er laget for sykepleiernivå. 3D-kroppen er en forenklet, skjematisk modell. Ingenting her brukes i kortene, eksamenstreningen, Spør, planen eller statistikken din.</div>
+ <div class="uksub" role="tablist"><button role="tab" data-uk="quiz" aria-selected="true">Quizer</button><button role="tab" data-uk="kropp" aria-selected="false">3D-kropp</button></div>
+ <div id="ukQuiz">
  <div class="split"><aside class="side">
   <div class="bar">
    <div><label for="ukMode">Hvilke spørsmål</label><select id="ukMode"><option value="alle">Alle</option><option value="nye">Bare de jeg ikke har svart på</option><option value="feil">Bare de jeg svarte feil på sist</option></select></div>
@@ -404,6 +425,17 @@ body.noclaude [data-act=gen],body.noclaude .ai-btn,body.noclaude #ekGo,body.nocl
  </aside><div class="mainc">
   <div id="ukStage"></div>
  </div></div>
+ </div>
+ <div id="ukKropp" hidden><div class="split"><aside class="side">
+  <label for="k3q">Søk</label><input id="k3q" type="search" placeholder="F.eks. milt, puls, injeksjon" autocomplete="off"><div id="k3res" class="k3res"></div>
+  <label for="k3skin">Hud: gjennomsiktighet</label><input id="k3skin" type="range" min="0" max="100" step="5" style="padding:0">
+  <div class="k3head"><b>Vis</b><span><button class="link" id="k3allOn">Alle</button> · <button class="link" id="k3allOff">Ingen</button></span></div>
+  <div id="k3sys"></div>
+  <p class="note">Dra for å rotere, rull eller knip for å zoome, og dra med høyre museknapp, Shift eller to fingre for å flytte. Trykk på en del for å se hva det er. Modellen er forenklet, og plassering og størrelse er omtrentlig, så sjekk detaljer mot anatomiboka.</p>
+ </aside><div class="mainc">
+  <div id="k3wrap" class="k3wrap"><canvas id="k3c" aria-label="3D-modell av kroppen"></canvas><div id="k3info" class="card ukcard k3info"></div>
+   <div class="k3tools"><button data-k3v="front">Forfra</button><button data-k3v="back">Bakfra</button><button data-k3v="venstre">Venstre side</button><button data-k3v="hoyre">Høyre side</button><button data-k3v="reset">Nullstill</button></div></div>
+ </div></div></div>
 </section>
 <section class="view" id="v-plan" role="tabpanel" hidden>
   <div class="bar" style="max-width:340px"><div><label for="plEmne">Emne</label><select id="plEmne"></select></div></div>
@@ -2576,6 +2608,329 @@ $('#ukReset').onclick = e => {
   if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Trykk igjen for å nullstille'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Nullstill resultatene'; } }, 3500); return; }
   lsSet('ob-ukr', {}); delete b.dataset.armed; b.textContent = 'Nullstill resultatene'; ukrFill();
 };
+/*K3START*/
+/* ---------- 3D-kropp: egen liten WebGL-motor, ingen eksterne bibliotek ----------
+   Skjematisk modell: plassering er omtrentlig, former er forenklet. Pasientens venstre side er +x. */
+const KR = (() => {
+const SYS = [
+  { id: 'hud', navn: 'Hud', farge: '#e7b598' },
+  { id: 'skjelett', navn: 'Skjelett', farge: '#e9e1cb' },
+  { id: 'muskler', navn: 'Muskler', farge: '#b5483f' },
+  { id: 'sirk', navn: 'Hjerte og blodårer', farge: '#d0342c' },
+  { id: 'resp', navn: 'Luftveier og lunger', farge: '#e79aa8' },
+  { id: 'ford', navn: 'Fordøyelse', farge: '#d39a5e' },
+  { id: 'urin', navn: 'Nyrer og urinveier', farge: '#c9a227' },
+  { id: 'nerve', navn: 'Nervesystem og sanser', farge: '#f2c94c' },
+  { id: 'kjertel', navn: 'Kjertler og milt', farge: '#9b7fd1' },
+  { id: 'klinikk', navn: 'Kliniske punkter', farge: '#10b39a' },
+];
+/* ---- geometri ---- */
+const V = (x, y, z) => [x, y, z];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+function rot(v, r) { // r = [rx, ry, rz] i radianer, rekkefølge x, y, z
+  let [x, y, z] = v; const [a, b, c] = r || [0, 0, 0];
+  if (a) [y, z] = [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
+  if (b) [x, z] = [x * Math.cos(b) + z * Math.sin(b), -x * Math.sin(b) + z * Math.cos(b)];
+  if (c) [x, y] = [x * Math.cos(c) - y * Math.sin(c), x * Math.sin(c) + y * Math.cos(c)];
+  return [x, y, z];
+}
+function ell(c, r, ro, seg = 22, ring = 14) { // ellipsoide
+  const p = [], n = [], ix = [];
+  for (let i = 0; i <= ring; i++) { const th = Math.PI * i / ring;
+    for (let j = 0; j <= seg; j++) { const ph = 2 * Math.PI * j / seg, u = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)];
+      p.push(...add(c, rot([u[0] * r[0], u[1] * r[1], u[2] * r[2]], ro))); n.push(...norm(rot([u[0] / r[0], u[1] / r[1], u[2] / r[2]], ro))); } }
+  for (let i = 0; i < ring; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + seg + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); }
+  return { p, n, ix, c };
+}
+function smooth(pts, k = 6) { // Catmull-Rom gjennom punktene
+  if (pts.length < 3) { const o = []; for (let i = 0; i <= k; i++) o.push(add(pts[0], mul(sub(pts[1], pts[0]), i / k))); return o; }
+  const o = [], P = [pts[0], ...pts, pts[pts.length - 1]];
+  for (let i = 1; i < P.length - 2; i++) for (let s = 0; s < k; s++) { const t = s / k, t2 = t * t, t3 = t2 * t, [a, b, c, d] = [P[i - 1], P[i], P[i + 1], P[i + 2]];
+    o.push([0, 1, 2].map(q => .5 * (2 * b[q] + (-a[q] + c[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (-a[q] + 3 * b[q] - 3 * c[q] + d[q]) * t3))); }
+  o.push(pts[pts.length - 1]); return o;
+}
+function tube(pts, r0, r1 = r0, seg = 12, k = 6) { // rør langs en bane, radius fra r0 til r1
+  const P = smooth(pts, k), p = [], n = [], ix = [], m = P.length;
+  let T = norm(sub(P[1], P[0])), N = norm(cross(T, Math.abs(T[1]) < .9 ? [0, 1, 0] : [1, 0, 0]));
+  for (let i = 0; i < m; i++) {
+    if (i) { T = norm(sub(P[i], P[i - 1])); N = norm(sub(N, mul(T, dot(N, T)))); }
+    const B = cross(T, N), r = r0 + (r1 - r0) * i / (m - 1);
+    for (let j = 0; j <= seg; j++) { const a = 2 * Math.PI * j / seg, d = add(mul(N, Math.cos(a)), mul(B, Math.sin(a))); p.push(...add(P[i], mul(d, r))); n.push(...d); }
+  }
+  for (let i = 0; i < m - 1; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + seg + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
+  const caps = [ell(P[0], [r0, r0, r0], 0, 10, 6), ell(P[m - 1], [r1, r1, r1], 0, 10, 6)];
+  return merge([{ p, n, ix }, ...caps], P[Math.floor(m / 2)]);
+}
+function merge(list, c) { const p = [], n = [], ix = []; for (const g of list) { const o = p.length / 3; p.push(...g.p); n.push(...g.n); ix.push(...g.ix.map(i => i + o)); } return { p, n, ix, c: c || list[0].c }; }
+const both = f => [f(1), f(-1)];
+const M = (s, [x, y, z]) => [s * x, y, z]; // speiler et punkt til riktig side
+/* ---- strukturene ---- */
+const S = [];
+const st = (sys, navn, lat, txt, parts, extra = {}) => S.push({ sys, navn, lat, txt, parts: parts.flat(Infinity), ...extra });
+// HUD
+st('hud', 'Hud og kroppsform', 'cutis', 'Huden er kroppens største organ og beskytter mot væsketap, varmetap og infeksjon. Her vist gjennomsiktig, så du ser innsiden. Bruk glidebryteren for å gjøre den tydeligere.', [
+  ell(V(0, 1.635, 0), [.083, .112, .098]), tube([V(0, 1.44, -.01), V(0, 1.54, 0)], .052),
+  ell(V(0, 1.28, -.005), [.175, .17, .112]), ell(V(0, 1.07, 0), [.152, .16, .1]), ell(V(0, .93, -.005), [.175, .1, .112]),
+  ...both(s => [tube([M(s, V(.185, 1.40, 0)), M(s, V(.25, 1.12, 0))], .046, .037), tube([M(s, V(.25, 1.12, 0)), M(s, V(.29, .86, 0))], .036, .026),
+    ell(M(s, V(.303, .78, .005)), [.022, .065, .045], [0, 0, s * .1]), tube([M(s, V(.09, .92, 0)), M(s, V(.092, .50, 0))], .085, .052),
+    tube([M(s, V(.092, .50, 0)), M(s, V(.087, .085, -.005))], .05, .03), ell(M(s, V(.087, .035, .04)), [.042, .03, .11])]),
+], { alpha: true });
+// SKJELETT
+st('skjelett', 'Hodeskalle', 'cranium', 'Beskytter hjernen. Ved hodeskade skal du se etter tegn på skallebasisbrudd, som blod eller klar væske fra nese eller ører og blåmerker rundt øynene eller bak ørene.', [ell(V(0, 1.648, -.005), [.074, .094, .09])]);
+st('skjelett', 'Underkjeve', 'mandibula', 'Det eneste bevegelige beinet i hodet. Når du løfter underkjeven fram (kjeveløft), trekkes tungen fram og luftveien åpnes, uten å bøye nakken.', [tube([V(-.062, 1.585, .005), V(-.058, 1.54, .045), V(-.03, 1.525, .08), V(0, 1.522, .088), V(.03, 1.525, .08), V(.058, 1.54, .045), V(.062, 1.585, .005)], .009)]);
+const spine = (y0, y1, z0, z1, n, r) => { const o = []; for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : 0; o.push(ell(V(0, y0 + (y1 - y0) * t, z0 + (z1 - z0) * Math.sin(Math.PI * t * .5 + .2)), [r, .0075, r * .9])); } return o; };
+st('skjelett', 'Halsvirvler (C1–C7)', 'vertebrae cervicales', 'Sju virvler. C1 (atlas) bærer hodet, og C2 (axis) gjør at hodet kan rotere. Nakkeskader kan skade ryggmargen, og skader høyt i halsryggen kan påvirke pusten.', [spine(1.525, 1.425, -.02, -.035, 7, .017)]);
+st('skjelett', 'Brystvirvler (T1–T12)', 'vertebrae thoracicae', 'Tolv virvler som ribbeina festes til. Brystryggen er naturlig krummet bakover (kyfose).', [spine(1.41, 1.125, -.055, -.075, 12, .02)]);
+st('skjelett', 'Lendevirvler (L1–L5)', 'vertebrae lumbales', 'Fem kraftige virvler som bærer mye av kroppsvekten. Ryggmargen ender omtrent ved L1–L2 hos voksne, og derfor gjøres lumbalpunksjon lavere.', [spine(1.10, 1.0, -.05, -.035, 5, .025)]);
+st('skjelett', 'Korsbein og halebein', 'os sacrum, os coccygis', 'Korsbeinet består av fem sammenvokste virvler og er en del av bekkenet. Over korsbeinet er et vanlig sted for trykksår hos sengeliggende.', [ell(V(0, .935, -.065), [.04, .045, .015], [-.35, 0, 0]), tube([V(0, .895, -.055), V(0, .87, -.04)], .007, .004)]);
+st('skjelett', 'Brystbein', 'sternum', 'Ved HLR legges hendene midt på brystet, på nedre halvdel av brystbeinet. Nederst sitter sverdtappen (processus xiphoideus).', [ell(V(0, 1.29, .108), [.021, .1, .009], [-.15, 0, 0]), ell(V(0, 1.18, .118), [.01, .018, .006])]);
+const ribs = [];
+for (let i = 1; i <= 12; i++) { const y0 = 1.392 - i * .0205, w = .07 + .085 * Math.sin(Math.min(1, i / 7) * Math.PI / 2) - (i > 8 ? (i - 8) * .006 : 0), tEnd = i <= 10 ? 1 : .62;
+  for (const s of [1, -1]) { const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8 * tEnd; pts.push(V(s * (.018 + w * Math.sin(Math.PI * t) + .01 * t), y0 - .065 * Math.pow(t, 1.4), -.07 + .18 * (1 - Math.cos(Math.PI * t)) / 2)); }
+    ribs.push(tube(pts, .0045, .004, 7, 3)); } }
+st('skjelett', 'Ribbein', 'costae', 'Tolv par. Par 1–7 festes direkte til brystbeinet, 8–10 festes via brusk, og 11–12 er frie. Mange ribbein som er brukket flere steder kan gi en ustabil del av brystveggen (flail chest).', ribs);
+st('skjelett', 'Kragebein', 'clavicula', 'Ligger mellom brystbeinet og skulderen. Et av de vanligste bruddene ved fall på utstrakt arm eller skulder. Defibrillatorelektroden på høyre side legges like under kragebeinet.', both(s => tube([M(s, V(.022, 1.405, .095)), M(s, V(.08, 1.425, .085)), M(s, V(.16, 1.43, .02))], .0065)));
+st('skjelett', 'Skulderblad', 'scapula', 'Flatt bein på baksiden av brystkassen som fester armen til kroppen sammen med kragebeinet.', both(s => ell(M(s, V(.11, 1.31, -.1)), [.052, .08, .01], [0, s * .35, s * .15])));
+st('skjelett', 'Overarmsbein', 'humerus', 'Overarmens bein. Hodet ligger i skulderleddet.', both(s => [ell(M(s, V(.185, 1.39, 0)), [.022, .022, .022]), tube([M(s, V(.19, 1.385, 0)), M(s, V(.25, 1.13, 0))], .011, .01), ell(M(s, V(.25, 1.122, 0)), [.025, .012, .015])]));
+st('skjelett', 'Underarmsbein', 'radius og ulna', 'Spolebeinet (radius) ligger på tommelsiden, albuebeinet (ulna) på lillefingersiden. Brudd i nedre del av radius er vanlig ved fall på hånden.', both(s => [tube([M(s, V(.255, 1.115, -.012)), M(s, V(.288, .865, -.014))], .008, .006), tube([M(s, V(.244, 1.105, .01)), M(s, V(.298, .865, .014))], .006, .009)]));
+st('skjelett', 'Håndens bein', 'ossa manus', 'Håndleddsbein, mellomhåndsbein og fingerbein, til sammen 27 bein i hver hånd.', both(s => [ell(M(s, V(.297, .84, 0)), [.018, .014, .03]), ...[-.022, -.011, 0, .011, .022].map((z, i) => tube([M(s, V(.298 + (i === 0 ? .002 : 0), .825, z)), M(s, V(.305, .775, z * 1.2)), M(s, V(.31, i === 0 ? .76 : .72, z * 1.3))], .004, .003, 6, 3))]));
+st('skjelett', 'Bekken', 'pelvis (os coxae)', 'Ringformet bein som bærer overkroppen. Bekkenbrudd kan gi store indre blødninger. Bekkengjorden legges i nivå med trochanter major.', [both(s => [ell(M(s, V(.1, .98, -.025)), [.068, .062, .018], [0, s * .55, s * -.25]), tube([M(s, V(.1, .95, .02)), M(s, V(.06, .905, .06)), M(s, V(.012, .885, .075))], .009), tube([M(s, V(.075, .925, -.02)), M(s, V(.07, .87, -.005)), M(s, V(.04, .87, .04))], .01)]), ell(V(0, .885, .077), [.012, .016, .008])]);
+st('skjelett', 'Lårbein', 'femur', 'Kroppens lengste og sterkeste bein. Ved lårhalsbrudd hos eldre er beinet ofte forkortet og utadrotert. Store lårbeinsbrudd kan gi stort blodtap.', both(s => [ell(M(s, V(.088, .912, .005)), [.022, .022, .022]), tube([M(s, V(.09, .91, .005)), M(s, V(.155, .892, 0))], .012), ell(M(s, V(.16, .9, -.005)), [.02, .025, .02]), tube([M(s, V(.15, .89, 0)), M(s, V(.12, .7, .01)), M(s, V(.095, .53, 0))], .015, .014), ell(M(s, V(.095, .51, -.005)), [.034, .02, .03])]));
+st('skjelett', 'Kneskål', 'patella', 'Ligger foran kneleddet i senen til den store lårmuskelen.', both(s => ell(M(s, V(.095, .515, .04)), [.02, .024, .008])));
+st('skjelett', 'Skinnebein og leggbein', 'tibia og fibula', 'Skinnebeinet bærer vekten. Den flate innsiden av øvre del av skinnebeinet brukes til intraossøs tilgang når venetilgang ikke lykkes.', both(s => [ell(M(s, V(.095, .485, 0)), [.033, .016, .028]), tube([M(s, V(.094, .48, .012)), M(s, V(.09, .1, .01))], .015, .012), tube([M(s, V(.124, .475, -.012)), M(s, V(.115, .09, -.01))], .007, .007), ell(M(s, V(.088, .08, .005)), [.02, .016, .02])]));
+st('skjelett', 'Fotens bein', 'ossa pedis', 'Fotrot, mellomfot og tær, 26 bein i hver fot. Hælbeinet (calcaneus) er størst.', both(s => [ell(M(s, V(.087, .04, -.025)), [.02, .024, .035]), ell(M(s, V(.087, .05, .03)), [.025, .016, .03]), ...[-.02, -.01, 0, .01, .02].map(dx => tube([M(s, V(.087 + dx * .8, .045, .055)), M(s, V(.087 + dx * 1.1, .022, .12)), M(s, V(.087 + dx * 1.15, .018, .14))], .005, .004, 6, 3))]));
+// MUSKLER
+st('muskler', 'Deltamuskelen', 'm. deltoideus', 'Gir skulderen sin runde form. Brukes til intramuskulær injeksjon av små volum, for eksempel vaksiner. Stikk for lavt kan skade nerven til muskelen.', both(s => ell(M(s, V(.205, 1.355, .002)), [.042, .07, .05], [0, 0, s * .25])));
+st('muskler', 'Store brystmuskel', 'm. pectoralis major', 'Vifteformet muskel foran på brystkassen. Hjelper til med å føre armen inntil og foran kroppen.', both(s => ell(M(s, V(.085, 1.33, .1)), [.085, .055, .02], [0, s * .2, s * -.15])));
+st('muskler', 'Rette bukmuskel', 'm. rectus abdominis', 'Går fra brystkassen til skambeinet. Spennes ved buksmerter og bukhinnebetennelse (defans).', both(s => ell(M(s, V(.035, 1.06, .1)), [.03, .16, .016])));
+st('muskler', 'Overarmsmusklene', 'm. biceps og m. triceps brachii', 'Biceps foran bøyer albuen, triceps bak strekker den. Blodtrykksmansjetten legges rundt overarmen over disse musklene.', both(s => [ell(M(s, V(.226, 1.24, .025)), [.026, .085, .024], [0, 0, s * .2]), ell(M(s, V(.226, 1.25, -.028)), [.027, .09, .025], [0, 0, s * .2])]));
+st('muskler', 'Store setemuskel', 'm. gluteus maximus', 'Den største setemuskelen. Injeksjon i øvre ytre del av setet (dorsogluteal) frarådes ofte, fordi isjiasnerven går like under.', both(s => ell(M(s, V(.08, .88, -.1)), [.08, .085, .04])));
+st('muskler', 'Mellomste setemuskel', 'm. gluteus medius', 'Ligger på siden av hoften. Den ventrogluteale injeksjonen går hit og anbefales ofte for voksne, fordi det ikke går store nerver eller kar der.', both(s => ell(M(s, V(.135, .965, -.04)), [.055, .05, .04])));
+st('muskler', 'Fremre lårmuskel', 'm. quadriceps femoris', 'Fire muskler som strekker kneet. Den ytre delen (vastus lateralis) brukes til intramuskulær injeksjon, særlig hos spedbarn og små barn.', both(s => [ell(M(s, V(.14, .7, .02)), [.032, .16, .038]), ell(M(s, V(.09, .7, .065)), [.035, .16, .025]), ell(M(s, V(.06, .64, .045)), [.025, .1, .03])]));
+st('muskler', 'Bakre lårmuskler', 'hamstrings', 'Bøyer kneet og strekker hoften.', both(s => ell(M(s, V(.09, .7, -.05)), [.045, .16, .035])));
+st('muskler', 'Leggmuskelen', 'm. gastrocnemius', 'Leggens kraftigste muskel. Ensidig hevelse, smerte og varme i leggen kan være tegn på dyp venetrombose.', both(s => ell(M(s, V(.092, .34, -.04)), [.04, .1, .035])));
+st('muskler', 'Kappemuskelen', 'm. trapezius', 'Stor muskel på øvre del av ryggen og nakken som løfter og stabiliserer skulderbladene.', both(s => ell(M(s, V(.075, 1.38, -.085)), [.1, .09, .02], [0, s * -.25, 0])));
+st('muskler', 'Brede ryggmuskel', 'm. latissimus dorsi', 'Stor muskel på nedre del av ryggen som trekker armen bakover og inntil kroppen.', both(s => ell(M(s, V(.11, 1.17, -.085)), [.06, .13, .025], [0, s * -.4, 0])));
+st('muskler', 'Kopphalsmuskelen', 'm. sternocleidomastoideus', 'Går fra bak øret til brystbeinet og kragebeinet. Er en hjelperespirasjonsmuskel: at den spennes når pasienten puster, er et tegn på økt pustearbeid.', both(s => tube([M(s, V(.058, 1.57, -.02)), M(s, V(.045, 1.49, .03)), M(s, V(.022, 1.415, .085))], .011, .009)));
+// HJERTE OG BLODÅRER
+st('sirk', 'Hjertet', 'cor', 'Har fire kamre. Ligger bak brystbeinet, litt mot venstre, med spissen pekende ned mot venstre, omtrent i 5. intercostalrom.', [ell(V(.028, 1.225, .05), [.048, .062, .044], [.25, 0, .6]), ell(V(.0, 1.255, .04), [.03, .03, .035])]);
+st('sirk', 'Aorta', 'aorta', 'Kroppens største pulsåre. Går ut fra venstre ventrikkel, bøyer seg over hjertet og går ned foran ryggsøylen. Deler seg i bekkenpulsårene omtrent ved L4.', [tube([V(.012, 1.25, .045), V(.01, 1.305, .04), V(.02, 1.335, .0), V(.025, 1.31, -.04), V(.02, 1.2, -.045), V(.015, 1.08, -.035), V(.005, 1.0, -.025)], .012, .009)]);
+st('sirk', 'Arteriene i bekkenet og bena', 'aa. iliacae, femorales, popliteae', 'Lårpulsåren (a. femoralis) kjennes i lysken. I knehasen går a. poplitea. Ved livstruende blødning fra beinet legges turnikéen høyt på låret.', both(s => tube([V(.005, 1.0, -.025), M(s, V(.05, .95, -.005)), M(s, V(.08, .885, .03)), M(s, V(.095, .84, .045)), M(s, V(.1, .7, .03)), M(s, V(.095, .55, -.035)), M(s, V(.092, .42, -.03)), M(s, V(.09, .2, -.01)), M(s, V(.088, .08, .03)), M(s, V(.088, .055, .07))], .007, .004)));
+st('sirk', 'Halspulsåren', 'a. carotis communis', 'Går opp på hver side av luftrøret. Her kjenner du etter sentral puls, for eksempel ved mistanke om hjertestans.', both(s => tube([M(s, V(.018, 1.33, .02)), M(s, V(.024, 1.42, .035)), M(s, V(.03, 1.5, .025)), M(s, V(.035, 1.55, .01))], .006)));
+st('sirk', 'Arteriene i armen', 'a. subclavia, brachialis, radialis', 'Armpulsåren (a. brachialis) går på innsiden av overarmen og kjennes i albuebøyen, der du lytter ved blodtrykksmåling. Håndleddspulsåren (a. radialis) kjennes på tommelsiden av håndleddet.', both(s => tube([M(s, V(.02, 1.33, .025)), M(s, V(.09, 1.385, .04)), M(s, V(.17, 1.37, .01)), M(s, V(.215, 1.25, .015)), M(s, V(.24, 1.13, .03)), M(s, V(.27, 1.0, .025)), M(s, V(.292, .875, .025))], .005, .004)));
+st('sirk', 'Hulvenene', 'v. cava superior og inferior', 'Øvre og nedre hulvene fører oksygenfattig blod fra kroppen tilbake til høyre forkammer.', [tube([V(-.022, 1.37, .03), V(-.022, 1.27, .04)], .009), tube([V(-.02, 1.2, .02), V(-.022, 1.1, -.02), V(-.015, 1.0, -.02)], .01, .009)]);
+st('sirk', 'Halsvenene', 'v. jugularis', 'Går på siden av halsen. Utvidede halsvener (halsvenestuvning) tyder på høyt venetrykk, for eksempel ved hjertesvikt, trykkpneumothorax eller hjertetamponade.', both(s => tube([M(s, V(.035, 1.36, .035)), M(s, V(.042, 1.45, .035)), M(s, V(.048, 1.55, .0))], .007)));
+st('sirk', 'Venene i bena', 'vv. iliacae, femorales', 'Følger arteriene. Blodpropp i de dype venene i bena (dyp venetrombose) kan løsne og gi lungeemboli.', both(s => tube([V(-.015, 1.0, -.02), M(s, V(.045, .945, .0)), M(s, V(.07, .88, .035)), M(s, V(.082, .84, .05)), M(s, V(.088, .7, .04)), M(s, V(.085, .55, -.04)), M(s, V(.085, .3, -.03)), M(s, V(.082, .1, -.01))], .007, .005)));
+st('sirk', 'Albuevenen', 'v. mediana cubiti', 'Overfladisk vene i albuebøyen. Et vanlig sted for blodprøvetaking og perifert venekateter.', both(s => tube([M(s, V(.225, 1.14, .045)), M(s, V(.248, 1.12, .048)), M(s, V(.27, 1.1, .04))], .004)));
+st('sirk', 'Lungepulsåren', 'truncus pulmonalis', 'Fører oksygenfattig blod fra høyre hjertekammer til lungene. En blodpropp her eller i greinene er lungeemboli.', [tube([V(.015, 1.25, .085), V(.012, 1.3, .07), V(.0, 1.315, .04)], .009), tube([V(.0, 1.315, .04), V(-.05, 1.3, .02)], .006), tube([V(.0, 1.315, .04), V(.055, 1.3, .02)], .006)]);
+// LUFTVEIER
+st('resp', 'Strupehodet', 'larynx', 'Inneholder stemmebåndene. Strupelokket (epiglottis) lukker luftveien når vi svelger.', [ell(V(0, 1.48, .045), [.02, .03, .02])]);
+st('resp', 'Luftrøret', 'trachea', 'Holdes åpent av C-formede bruskringer. Et trykk som skyver luftrøret mot ene siden (trakeadeviasjon) kan være et sent tegn på trykkpneumothorax.', [tube([V(0, 1.455, .045), V(0, 1.38, .035), V(0, 1.32, .02)], .009)]);
+st('resp', 'Hovedbronkiene', 'bronchi principales', 'Høyre hovedbronkie er kortere, videre og går brattere ned enn den venstre. Derfor havner fremmedlegemer, aspirasjon og for dypt lagt tube oftest i høyre lunge.', [tube([V(0, 1.32, .02), V(-.03, 1.3, .015), V(-.05, 1.275, .01)], .0075, .006), tube([V(0, 1.32, .02), V(.035, 1.31, .015), V(.065, 1.285, .01)], .0065, .005)]);
+st('resp', 'Høyre lunge', 'pulmo dexter', 'Har tre lapper (over-, midt- og underlapp).', [ell(V(-.075, 1.27, .0), [.065, .125, .08], [0, 0, -.05])], { alpha: true, a: .55 });
+st('resp', 'Venstre lunge', 'pulmo sinister', 'Har to lapper og en grop der hjertet ligger, og er derfor litt mindre enn den høyre.', [ell(V(.085, 1.27, -.005), [.058, .12, .078], [0, 0, .05])], { alpha: true, a: .55 });
+st('resp', 'Mellomgulvet', 'diaphragma', 'Den viktigste pustemuskelen. Trekker seg sammen og flater ut ved innånding. Styres av n. phrenicus fra C3–C5, så høye nakkeskader kan lamme pusten.', [ell(V(0, 1.145, -.005), [.15, .045, .1])]);
+// FORDØYELSE
+st('ford', 'Spiserøret', 'oesophagus', 'Går bak luftrøret, gjennom mellomgulvet og ned til magesekken.', [tube([V(0, 1.47, .015), V(0, 1.36, -.02), V(.005, 1.22, -.03), V(.02, 1.15, -.015), V(.045, 1.12, .0)], .007)]);
+st('ford', 'Magesekken', 'ventriculus (gaster)', 'Ligger i øvre venstre del av buken, under mellomgulvet.', [ell(V(.072, 1.1, .03), [.06, .045, .04], [0, 0, -.5])]);
+st('ford', 'Leveren', 'hepar', 'Ligger i øvre høyre del av buken, delvis beskyttet av ribbeina. Lager galle, albumin og koagulasjonsfaktorer og bryter ned mange legemidler. Kan blø mye ved stumpe skader.', [ell(V(-.055, 1.115, .02), [.11, .055, .075], [0, 0, .18])]);
+st('ford', 'Galleblæren', 'vesica biliaris', 'Lagrer og konsentrerer galle under leveren.', [ell(V(-.065, 1.065, .075), [.012, .022, .012], [.3, 0, 0])]);
+st('ford', 'Bukspyttkjertelen', 'pancreas', 'Ligger bak magesekken. Lager fordøyelsesenzymer og hormonene insulin og glukagon.', [tube([V(-.03, 1.05, .0), V(.03, 1.06, -.01), V(.09, 1.08, -.035)], .012, .008)]);
+const ileum = []; for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * Math.PI * 9; ileum.push(V(.065 * Math.sin(a) * (1 - .3 * t), 1.035 - .12 * t + .012 * Math.cos(a * 1.3), .045 + .022 * Math.cos(a))); }
+st('ford', 'Tynntarmen', 'intestinum tenue', 'Tolvfingertarm, tomtarm og krumtarm. Flere meter lang, og her tas det meste av næringen opp.', [tube(ileum, .011, .011, 10, 3)]);
+st('ford', 'Tykktarmen', 'colon', 'Går som en ramme rundt tynntarmen: opp på høyre side, over buken og ned på venstre side. Tar opp vann og salter.', [tube([V(-.1, .94, .045), V(-.112, 1.0, .045), V(-.108, 1.065, .045), V(-.08, 1.075, .065), V(0, 1.065, .075), V(.08, 1.075, .06), V(.112, 1.09, .03), V(.115, 1.0, .03), V(.105, .94, .035), V(.07, .915, .05), V(.035, .925, .03), V(.01, .905, -.02)], .017, .015)]);
+st('ford', 'Blindtarmen', 'appendix vermiformis', 'Sitter på tykktarmen nederst i høyre side av buken. Smerte ved blindtarmbetennelse sitter typisk ved McBurneys punkt.', [tube([V(-.1, .935, .05), V(-.095, .91, .055), V(-.085, .9, .05)], .004)]);
+st('ford', 'Endetarmen', 'rectum', 'Siste del av tarmen, foran korsbeinet.', [tube([V(.01, .905, -.02), V(.0, .87, -.045), V(.0, .84, -.035)], .015, .012)]);
+// URINVEIER
+st('urin', 'Nyrene', 'renes', 'Ligger bak bukhulen (retroperitonealt) på hver side av ryggsøylen. Høyre nyre ligger litt lavere enn venstre fordi leveren ligger over. Lav urinproduksjon er et viktig tegn på dårlig sirkulasjon.', [ell(V(.065, 1.045, -.06), [.025, .045, .02], [0, .4, -.15]), ell(V(-.065, 1.025, -.06), [.025, .045, .02], [0, -.4, .15])]);
+st('urin', 'Urinlederne', 'ureteres', 'Fører urinen fra nyrene til urinblæren.', both(s => tube([M(s, V(.057, s > 0 ? 1.01 : .99, -.05)), M(s, V(.05, .95, -.04)), M(s, V(.035, .885, .02)), M(s, V(.015, .875, .05))], .003)));
+st('urin', 'Urinblæren', 'vesica urinaria', 'Ligger bak skambeinet. En full blære kan kjennes og bankes over symfysen, for eksempel ved urinretensjon.', [ell(V(0, .885, .055), [.035, .03, .03])]);
+// NERVESYSTEM
+st('nerve', 'Storhjernen', 'cerebrum', 'Styrer bevissthet, tanker, språk, bevegelser og sansning. Ligger i en lukket skalle, så hevelse eller blødning gir raskt økt trykk.', [ell(V(0, 1.66, -.003), [.064, .07, .076])]);
+st('nerve', 'Lillehjernen', 'cerebellum', 'Styrer balanse og koordinasjon.', [ell(V(0, 1.6, -.058), [.042, .024, .03])]);
+st('nerve', 'Hjernestammen', 'truncus encephali', 'Regulerer pust, puls og blodtrykk og er viktig for våkenhet. Trykk mot hjernestammen kan gi Cushings triade.', [tube([V(0, 1.625, -.025), V(0, 1.575, -.035), V(0, 1.54, -.038)], .012, .009)]);
+st('nerve', 'Ryggmargen', 'medulla spinalis', 'Går i ryggmargskanalen og ender omtrent ved L1–L2 hos voksne. Nedenfor går nerverøttene videre som «hestehalen» (cauda equina).', [tube([V(0, 1.54, -.038), V(0, 1.47, -.045), V(0, 1.35, -.08), V(0, 1.2, -.09), V(0, 1.09, -.07)], .006, .005), tube([V(0, 1.09, -.07), V(0, 1.0, -.06), V(0, .94, -.08)], .004, .003)]);
+st('nerve', 'Isjiasnerven', 'n. ischiadicus', 'Kroppens største nerve. Går gjennom setet og ned på baksiden av låret. Derfor velges ofte andre injeksjonssteder enn den dorsogluteale.', both(s => tube([M(s, V(.045, .95, -.075)), M(s, V(.085, .87, -.095)), M(s, V(.09, .72, -.07)), M(s, V(.093, .56, -.045))], .005, .004)));
+st('nerve', 'Øynene', 'bulbi oculi', 'Pupillene vurderes ved hodeskade og nedsatt bevissthet: størrelse, om de er like store, og om de reagerer på lys.', both(s => ell(M(s, V(.031, 1.655, .078)), [.012, .012, .012])));
+// KJERTLER OG MILT
+st('kjertel', 'Skjoldbruskkjertelen', 'glandula thyroidea', 'Ligger foran luftrøret, under strupehodet. Lager stoffskiftehormonene.', both(s => ell(M(s, V(.016, 1.445, .052)), [.012, .02, .01])));
+st('kjertel', 'Binyrene', 'glandulae suprarenales', 'Sitter på toppen av nyrene. Lager blant annet adrenalin, noradrenalin, kortisol og aldosteron.', [ell(V(.062, 1.088, -.055), [.016, .01, .01]), ell(V(-.062, 1.068, -.055), [.016, .01, .01])]);
+st('kjertel', 'Milten', 'lien', 'Ligger øverst til venstre i buken, bak de nedre ribbeina. Filtrerer blodet og er en del av immunforsvaret. Kan briste ved stumpe slag mot buken og gi stor indre blødning.', [ell(V(.11, 1.105, -.045), [.028, .05, .022], [0, 0, -.3])]);
+// KLINISKE PUNKTER
+const pin = c => ell(c, [.012, .012, .012], 0, 12, 8);
+st('klinikk', 'HLR: kompresjonspunkt', '', 'Hendene midt på brystet, på nedre halvdel av brystbeinet. Komprimer minst 5 cm og ikke mer enn 6 cm, 100–120 per minutt.', [pin(V(0, 1.23, .13))], { pin: true });
+st('klinikk', 'Defibrillatorelektroder', '', 'Én elektrode under høyre kragebein, og den andre (apikale) under venstre armhule i midtaksillærlinjen.', [pin(V(-.07, 1.37, .12)), pin(V(.165, 1.18, .02))], { pin: true });
+st('klinikk', 'Pulspunkter', '', 'Halspulsåren (a. carotis), armpulsåren i albuebøyen (a. brachialis), håndleddet på tommelsiden (a. radialis), lysken (a. femoralis) og fotryggen (a. dorsalis pedis).', [both(s => [pin(M(s, V(.035, 1.49, .045))), pin(M(s, V(.24, 1.13, .045))), pin(M(s, V(.295, .87, .035))), pin(M(s, V(.085, .86, .07))), pin(M(s, V(.087, .05, .1))) ])], { pin: true });
+st('klinikk', 'Injeksjon: deltamuskelen', '', 'Øvre del av deltamuskelen, et par fingerbredder under akromion. Egnet for små volum.', [both(s => pin(M(s, V(.215, 1.34, .045))))], { pin: true });
+st('klinikk', 'Injeksjon: ventroglutealt', '', 'Mellomste setemuskel på siden av hoften. Anbefales ofte for voksne fordi det ikke går store nerver eller kar her.', [both(s => pin(M(s, V(.165, .965, -.01))))], { pin: true });
+st('klinikk', 'Injeksjon: vastus lateralis', '', 'Midtre tredjedel av utsiden av låret. Vanlig injeksjonssted hos spedbarn og små barn.', [both(s => pin(M(s, V(.17, .7, .02))))], { pin: true });
+st('klinikk', 'Intraossøs tilgang', '', 'Den flate innsiden av øvre del av skinnebeinet, rett under kneet. Brukes når venetilgang ikke lykkes eller tar for lang tid.', [both(s => pin(M(s, V(.08, .455, .045))))], { pin: true });
+st('klinikk', 'Lumbalpunksjon', '', 'Mellom L3–L4 eller L4–L5, under der ryggmargen ender. En linje mellom toppen av hoftekammene går omtrent ved L4.', [pin(V(0, 1.0, -.11))], { pin: true });
+st('klinikk', 'Thoraxdren', '', 'Legges vanligvis i det «trygge triangelet» på siden av brystkassen, omtrent i 5. intercostalrom foran midtaksillærlinjen.', [both(s => pin(M(s, V(.165, 1.2, .03))))], { pin: true });
+st('klinikk', 'McBurneys punkt', '', 'En tredel av veien fra fremre hoftekam mot navlen, på høyre side. Typisk smertested ved blindtarmbetennelse.', [pin(V(-.085, .97, .105))], { pin: true });
+return { SYS, S };
+})();
+
+/* ---- motoren ---- */
+const K3 = { gl: null, on: {}, alphaSkin: .18, sel: -1, only: -1, yaw: .35, pitch: .12, dist: 3.2, tgt: [0, .88, 0], drawn: false };
+function k3mat() {
+  const m4 = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; };
+  const c = K3.canvas, asp = c.width / c.height, f = 1 / Math.tan(35 * Math.PI / 360), n = .05, fa = 20;
+  const P = new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]);
+  const e = [K3.tgt[0] + K3.dist * Math.cos(K3.pitch) * Math.sin(K3.yaw), K3.tgt[1] + K3.dist * Math.sin(K3.pitch), K3.tgt[2] + K3.dist * Math.cos(K3.pitch) * Math.cos(K3.yaw)];
+  const z = (v => { const l = Math.hypot(...v); return v.map(x => x / l); })(e.map((x, i) => x - K3.tgt[i]));
+  const xx = (v => { const l = Math.hypot(...v); return v.map(x => x / l); })([z[2], 0, -z[0]]), y = [z[1] * xx[2] - z[2] * xx[1], z[2] * xx[0] - z[0] * xx[2], z[0] * xx[1] - z[1] * xx[0]];
+  const Vw = new Float32Array([xx[0], y[0], z[0], 0, xx[1], y[1], z[1], 0, xx[2], y[2], z[2], 0, -(xx[0] * e[0] + xx[1] * e[1] + xx[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1]);
+  K3.eye = e; return m4(P, Vw);
+}
+function k3init(canvas) {
+  const gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
+  if (!gl) return false;
+  K3.gl = gl; K3.canvas = canvas;
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+  const prog = (vs, fs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); return p; };
+  K3.p = prog(`attribute vec3 p;attribute vec3 n;uniform mat4 M;varying vec3 N;varying vec3 W;void main(){N=n;W=p;gl_Position=M*vec4(p,1.);}`,
+    `precision mediump float;varying vec3 N;varying vec3 W;uniform vec3 C;uniform float A;uniform float H;uniform vec3 E;void main(){vec3 n=normalize(N);vec3 v=normalize(E-W);if(dot(n,v)<0.)n=-n;
+     float d=max(dot(n,normalize(vec3(.4,.8,.6))),0.)*.7+max(dot(n,normalize(vec3(-.6,.2,-.5))),0.)*.25+.28;float rim=pow(1.-max(dot(n,v),0.),2.5);
+     vec3 c=C*d+rim*.18;c=mix(c,vec3(1.,.85,.2),H*.45);gl_FragColor=vec4(c,A);}`);
+  K3.pp = prog(`attribute vec3 p;uniform mat4 M;void main(){gl_Position=M*vec4(p,1.);}`, `precision mediump float;uniform vec3 C;void main(){gl_FragColor=vec4(C,1.);}`);
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  KR.S.forEach((s, i) => {
+    s.i = i; const sys = KR.SYS.find(x => x.id === s.sys);
+    s.col = hex(s.sys === 'sirk' && /ven|lungepuls/i.test(s.navn) ? '#3466c2' : s.sys === 'ford' && s.navn === 'Leveren' ? '#8e3b2e' : s.sys === 'ford' && s.navn === 'Galleblæren' ? '#4c8f3f' : s.sys === 'nerve' && s.navn === 'Øynene' ? '#f4f1ea' : sys.farge);
+    const g = { p: [], n: [], ix: [] }; let cx = 0, cy = 0, cz = 0;
+    for (const part of s.parts) { const o = g.p.length / 3; g.p.push(...part.p); g.n.push(...part.n); for (const k of part.ix) g.ix.push(k + o); cx += part.c[0]; cy += part.c[1]; cz += part.c[2]; }
+    s.c = [cx / s.parts.length, cy / s.parts.length, cz / s.parts.length];
+    const big = g.p.length / 3 > 65535;
+    s.bp = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, s.bp); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g.p), gl.STATIC_DRAW);
+    s.bn = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, s.bn); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g.n), gl.STATIC_DRAW);
+    s.bi = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, s.bi); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, big ? new Uint32Array(g.ix) : new Uint16Array(g.ix), gl.STATIC_DRAW);
+    s.cnt = g.ix.length; s.big = big; delete s.parts;
+  });
+  gl.getExtension('OES_element_index_uint');
+  K3.fb = gl.createFramebuffer(); K3.tex = gl.createTexture(); K3.rb = gl.createRenderbuffer();
+  return true;
+}
+function k3visible(s) { return K3.only >= 0 ? s.i === K3.only : K3.on[s.sys]; }
+function k3bind(prog, s) { const gl = K3.gl, a = gl.getAttribLocation(prog, 'p'); gl.bindBuffer(gl.ARRAY_BUFFER, s.bp); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 0, 0);
+  const b = gl.getAttribLocation(prog, 'n'); if (b >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, s.bn); gl.enableVertexAttribArray(b); gl.vertexAttribPointer(b, 3, gl.FLOAT, false, 0, 0); }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, s.bi); }
+function k3draw() {
+  const gl = K3.gl, c = K3.canvas; if (!gl) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+  if (!w || !h) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+  const M = k3mat(); gl.useProgram(K3.p);
+  const u = n => gl.getUniformLocation(K3.p, n); gl.uniformMatrix4fv(u('M'), false, M); gl.uniform3fv(u('E'), K3.eye);
+  const t = performance.now() / 1000, list = KR.S.filter(k3visible);
+  const solid = list.filter(s => !s.alpha), glass = list.filter(s => s.alpha).sort((a, b) => (a.sys === 'hud') - (b.sys === 'hud'));
+  gl.disable(gl.BLEND); gl.depthMask(true);
+  for (const s of solid) { k3bind(K3.p, s); gl.uniform3fv(u('C'), s.col); gl.uniform1f(u('A'), 1); gl.uniform1f(u('H'), s.i === K3.sel ? .55 + .45 * Math.sin(t * 4) : 0); gl.drawElements(gl.TRIANGLES, s.cnt, s.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0); }
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  for (const s of glass) { k3bind(K3.p, s); gl.uniform3fv(u('C'), s.col); gl.uniform1f(u('A'), s.sys === 'hud' ? K3.alphaSkin : s.a || .5); gl.uniform1f(u('H'), s.i === K3.sel ? .4 : 0); gl.drawElements(gl.TRIANGLES, s.cnt, s.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0); }
+  gl.depthMask(true); K3.drawn = true;
+}
+function k3pick(x, y) { // tegner id-farger i et skjult bilde og leser pikselen under fingeren
+  const gl = K3.gl, c = K3.canvas, w = c.width, h = c.height;
+  gl.bindTexture(gl.TEXTURE_2D, K3.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, K3.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, K3.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, K3.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, K3.rb);
+  gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
+  gl.useProgram(K3.pp); gl.uniformMatrix4fv(gl.getUniformLocation(K3.pp, 'M'), false, k3mat());
+  const pickSkin = KR.S.filter(k3visible).every(s => s.sys === 'hud') || K3.alphaSkin > .85;
+  for (const s of KR.S.filter(k3visible)) { if (s.sys === 'hud' && !pickSkin) continue; k3bind(K3.pp, s); const id = s.i + 1; gl.uniform3fv(gl.getUniformLocation(K3.pp, 'C'), [(id & 255) / 255, (id >> 8 & 255) / 255, .5]); gl.drawElements(gl.TRIANGLES, s.cnt, s.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0); }
+  const px = new Uint8Array(4); gl.readPixels(Math.round(x), Math.round(h - y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); k3draw();
+  return px[3] ? px[0] + (px[1] << 8) - 1 : -1;
+}
+/* ---- grensesnittet ---- */
+let k3raf = 0;
+function k3req() { if (!k3raf) k3raf = requestAnimationFrame(() => { k3raf = 0; k3draw(); if (K3.sel >= 0 && !$('#ukKropp').hidden && !$('#v-ukr').hidden) k3req(); }); }
+function k3save() { lsSet('ob-k3', { on: K3.on, a: K3.alphaSkin }); }
+function k3side() {
+  const by = id => KR.S.filter(s => s.sys === id);
+  $('#k3sys').innerHTML = KR.SYS.map(y => `<details class="k3sys"><summary><label onclick="event.stopPropagation()"><input type="checkbox" data-sys="${y.id}" ${K3.on[y.id] ? 'checked' : ''}><i style="background:${y.farge}"></i>${esc(y.navn)}</label><span class="small muted">${by(y.id).length}</span></summary>
+    <div class="k3list">${by(y.id).map(s => `<button class="link" data-s="${s.i}">${esc(s.navn)}</button>`).join('')}</div></details>`).join('');
+  $('#k3sys').querySelectorAll('[data-sys]').forEach(c => c.onchange = () => { K3.on[c.dataset.sys] = c.checked; K3.only = -1; k3save(); k3info(); k3req(); });
+  $('#k3sys').querySelectorAll('[data-s]').forEach(b => b.onclick = () => k3select(+b.dataset.s, true));
+}
+function k3select(i, focus = false) {
+  K3.sel = i; const s = KR.S[i];
+  if (s && !K3.on[s.sys] && K3.only < 0) { K3.on[s.sys] = true; k3save(); k3side(); }
+  if (s && focus) { K3.tgt = s.c.slice(); K3.dist = Math.max(.7, Math.min(K3.dist, 1.4)); }
+  k3info(); k3req();
+}
+function k3info() {
+  const s = KR.S[K3.sel], el = $('#k3info');
+  if (!s) { el.innerHTML = '<p class="small muted" style="margin:0">Trykk på en del av kroppen, eller velg i listen, for å se hva det er.</p>'; return; }
+  const y = KR.SYS.find(x => x.id === s.sys);
+  el.innerHTML = `<div class="meta" style="margin-bottom:6px"><span class="chip" style="border-color:${y.farge}"><i class="k3dot" style="background:${y.farge}"></i>${esc(y.navn)}</span></div>
+    <h3 style="margin:0;font-size:19px">${esc(s.navn)}</h3>${s.lat ? `<p class="small muted" style="margin:2px 0 0;font-style:italic">${esc(s.lat)}</p>` : ''}
+    <p style="margin:8px 0 10px">${esc(s.txt)}</p>
+    <div class="actions" style="margin:0">${K3.only === s.i ? '<button id="k3all">Vis alt igjen</button>' : '<button id="k3only">Vis bare denne</button>'}<button id="k3focus">Zoom inn</button><button class="link" id="k3x">Lukk</button></div>`;
+  $('#k3x').onclick = () => { K3.sel = -1; k3info(); k3req(); };
+  $('#k3focus').onclick = () => { K3.tgt = s.c.slice(); K3.dist = .7; k3req(); };
+  if ($('#k3only')) $('#k3only').onclick = () => { K3.only = s.i; K3.tgt = s.c.slice(); k3info(); k3req(); };
+  if ($('#k3all')) $('#k3all').onclick = () => { K3.only = -1; k3info(); k3req(); };
+}
+function k3view(v) {
+  K3.tgt = [0, .88, 0]; K3.dist = 3.2;
+  const Y = { front: 0, back: Math.PI, venstre: Math.PI / 2, hoyre: -Math.PI / 2 };
+  if (v === 'reset') { Object.assign(K3, { yaw: .5, pitch: .12, dist: 3.2, tgt: [0, .88, 0], only: -1 }); k3info(); } else { K3.yaw = Y[v]; K3.pitch = .05; }
+  k3req();
+}
+function k3controls(c) {
+  const pts = new Map(); let moved = 0, last = null;
+  const pinch = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  const pan = (dx, dy) => { const k = K3.dist * .0012, cy = Math.cos(K3.yaw), sy = Math.sin(K3.yaw);
+    K3.tgt = [K3.tgt[0] - dx * k * cy, Math.max(-.2, Math.min(2, K3.tgt[1] + dy * k)), K3.tgt[2] + dx * k * sy]; };
+  c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }); moved = 0; last = pts.size === 2 ? pinch() : null; });
+  c.addEventListener('pointermove', e => {
+    const o = pts.get(e.pointerId); if (!o) return; const dx = e.clientX - o.x, dy = e.clientY - o.y; moved += Math.abs(dx) + Math.abs(dy);
+    o.x = e.clientX; o.y = e.clientY;
+    if (pts.size === 2) { const p = pinch(); if (last) { K3.dist = Math.max(.35, Math.min(5, K3.dist * last.d / (p.d || 1))); pan(p.x - last.x, p.y - last.y); } last = p; }
+    else if (o.b === 2 || o.sh) pan(dx, dy);
+    else { K3.yaw -= dx * .008; K3.pitch = Math.max(-1.4, Math.min(1.4, K3.pitch + dy * .006)); }
+    k3req();
+  });
+  const up = e => { const o = pts.get(e.pointerId); pts.delete(e.pointerId); last = pts.size === 2 ? pinch() : null;
+    if (o && moved < 6 && !pts.size && e.type === 'pointerup') { const r = c.getBoundingClientRect(), dpr = c.width / r.width; k3select(k3pick((e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr)); } };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  c.addEventListener('wheel', e => { e.preventDefault(); K3.dist = Math.max(.35, Math.min(5, K3.dist * Math.exp(e.deltaY * .0012))); k3req(); }, { passive: false });
+  c.addEventListener('contextmenu', e => e.preventDefault());
+  new ResizeObserver(() => k3req()).observe(c);
+}
+function k3open() {
+  if (!K3.gl) {
+    const saved = lsGet('ob-k3', null);
+    KR.SYS.forEach(y => K3.on[y.id] = saved?.on?.[y.id] ?? (y.id !== 'muskler'));
+    if (saved?.a != null) K3.alphaSkin = saved.a;
+    if (!k3init($('#k3c'))) { $('#k3wrap').innerHTML = '<div class="answer warn">Enheten eller nettleseren støtter ikke 3D-grafikk (WebGL).</div>'; return; }
+    k3controls($('#k3c')); k3side(); k3info();
+    $('#k3skin').value = Math.round(K3.alphaSkin * 100);
+    $('#k3skin').oninput = () => { K3.alphaSkin = $('#k3skin').value / 100; k3save(); k3req(); };
+    $('#k3allOn').onclick = () => { KR.SYS.forEach(y => K3.on[y.id] = true); K3.only = -1; k3save(); k3side(); k3req(); };
+    $('#k3allOff').onclick = () => { KR.SYS.forEach(y => K3.on[y.id] = false); K3.only = -1; k3save(); k3side(); k3req(); };
+    document.querySelectorAll('[data-k3v]').forEach(b => b.onclick = () => k3view(b.dataset.k3v));
+    $('#k3q').oninput = () => { const q = $('#k3q').value.trim().toLowerCase(), r = $('#k3res');
+      if (!q) { r.innerHTML = ''; return; }
+      const hits = KR.S.filter(s => (s.navn + ' ' + s.lat + ' ' + s.txt).toLowerCase().includes(q)).slice(0, 8);
+      r.innerHTML = hits.length ? hits.map(s => `<button class="link" data-s="${s.i}">${esc(s.navn)}</button>`).join('') : '<span class="small muted">Ingen treff</span>';
+      r.querySelectorAll('[data-s]').forEach(b => b.onclick = () => k3select(+b.dataset.s, true)); };
+  }
+  k3req();
+}
+
+/*K3END*/
+document.querySelectorAll('[data-uk]').forEach(b => b.onclick = () => {
+  const v = b.dataset.uk; document.querySelectorAll('[data-uk]').forEach(x => x.setAttribute('aria-selected', x === b));
+  $('#ukQuiz').hidden = v !== 'quiz'; $('#ukKropp').hidden = v !== 'kropp'; try { localStorage.setItem('ob-uksub', v); } catch {}
+  if (v === 'kropp') k3open();
+});
+if (lsGet('ob-uksub', 'quiz') === 'kropp') document.querySelector('[data-uk=kropp]').click();
 ukrFill();
 
 /* ---------- oppstart ---------- */

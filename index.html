@@ -141,7 +141,10 @@ nav .uk-tab::before{content:"";position:absolute;left:-8px;top:10px;bottom:10px;
 nav .uk-tab{color:var(--uk)}
 nav .uk-tab[aria-selected=true]{color:var(--uk);border-bottom-color:var(--uk)!important}
 nav .uk-tab:hover{background:var(--uk-soft)!important;color:var(--uk)}
-.ukbanner{background:var(--uk-soft);color:var(--uk-ink);border-left:4px solid var(--uk);border-radius:12px;padding:14px 16px;margin:0 0 22px;line-height:1.5}
+.ukbanner{background:var(--uk-soft);color:var(--uk-ink);border-left:4px solid var(--uk);border-radius:12px;padding:12px 16px;margin:0 0 22px;line-height:1.5}
+.ukbanner>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}.ukbanner>summary::-webkit-details-marker{display:none}
+.ukbanner>summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .2s;flex:none}
+.ukbanner[open]>summary::after{transform:rotate(-135deg)}.ukbanner>p{margin:8px 0 0}
 #v-ukr .ukpri{background:var(--uk);border-color:var(--uk);color:light-dark(#fff,#062a26)}
 #v-ukr .ukpri:hover:not(:disabled){background:light-dark(#0b5a54,#99f6e4);border-color:light-dark(#0b5a54,#99f6e4)}
 #v-ukr .ukcard{border-top:4px solid var(--uk)}
@@ -429,7 +432,7 @@ body.noclaude [data-act=gen],body.noclaude .ai-btn,body.noclaude #ekGo,body.nocl
  </div></div>
 </section>
 <section class="view uk" id="v-ukr" role="tabpanel" hidden>
- <div class="ukbanner"><b>Fagstoff fra andre kilder enn pensum.</b> Quizene viser kilden til hvert svar og er laget for sykepleiernivå, og 3D-kroppen bygger på de åpne anatomimodellene BodyParts3D, Z-Anatomy og HuBMAP (kvinnefiguren). Øving på pensumet ditt ligger under <b>Eksamensøving</b>, og den bruker bare kildene du har lagt inn. Ingenting herfra brukes der.</div>
+ <details class="ukbanner"><summary><b>Fagstoff fra andre kilder enn pensum</b></summary><p>Quizene viser kilden til hvert svar og er laget for sykepleiernivå, og 3D-kroppen bygger på de åpne anatomimodellene BodyParts3D, Z-Anatomy og HuBMAP (kvinnefiguren). Øving på pensumet ditt ligger under <b>Eksamensøving</b>, og den bruker bare kildene du har lagt inn. Ingenting herfra brukes der.</p></details>
  <div class="uksub" role="tablist"><button role="tab" data-uk="quiz" aria-selected="true">Quizer</button><button role="tab" data-uk="kropp" aria-selected="false">3D-kropp</button></div>
  <div id="ukQuiz">
  <div class="split"><aside class="side">

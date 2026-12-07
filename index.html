@@ -2692,6 +2692,9 @@ $('#ukReset').onclick = e => {
 const K3 = { gl: null, man: null, on: {}, loaded: {}, loading: {}, alphaSkin: 1, fig: 'mann', gen: 0, sel: -1, selPart: -1, only: -1, yaw: .3, pitch: .06, dist: 3.7, tgt: [0, .87, 0] };
 window.K3 = K3; // for feilsøking
 const K3_HOME = { yaw: .3, pitch: .06, dist: 3.7, tgt: [0, .87, 0] };
+const k3cap = t => t ? t[0].toUpperCase() + t.slice(1) : t;
+// latinsk navn som hovednavn, norsk under (der latin finnes)
+const k3name = (i, s) => `<button class="link" data-s="${i}">${s.lat ? `<i>${esc(k3cap(s.lat))}</i>${s.lat.toLowerCase() !== s.n.toLowerCase() ? ` <span class="k3lat">${esc(s.n)}</span>` : ''}` : esc(s.n)}</button>`;
 const k3hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 function k3mat() {
   const m4 = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; };
@@ -2836,7 +2839,7 @@ function k3save() { lsSet('ob-k3c', { on: K3.on, a: K3.alphaSkin, fig: K3.fig })
 function k3side() {
   const man = K3.man, by = id => man.s.map((s, i) => ({ s, i })).filter(x => x.s.l === id).sort((a, b) => a.s.n.localeCompare(b.s.n, 'nb', { numeric: true }));
   $('#k3sys').innerHTML = man.lag.map(y => `<details class="k3sys"><summary><label onclick="event.stopPropagation()"><input type="checkbox" data-sys="${y.id}" ${K3.on[y.id] ? 'checked' : ''}><i style="background:${y.c}"></i>${esc(y.n)}</label><span class="small muted">${by(y.id).length || ''}</span></summary>
-    <div class="k3list">${by(y.id).map(x => `<button class="link" data-s="${x.i}">${esc(x.s.n)}${x.s.lat ? ` <i class="k3lat">${esc(x.s.lat)}</i>` : ''}</button>`).join('')}</div></details>`).join('');
+    <div class="k3list">${by(y.id).map(x => k3name(x.i, x.s)).join('')}</div></details>`).join('');
   $('#k3sys').querySelectorAll('[data-sys]').forEach(c => c.onchange = () => { K3.on[c.dataset.sys] = c.checked; K3.only = -1; k3save(); k3info(); k3ensure(); k3req(); });
   $('#k3sys').querySelectorAll('[data-s]').forEach(b => b.onclick = () => k3select(+b.dataset.s, -1, true));
 }
@@ -2854,7 +2857,7 @@ function k3info() {
   const y = man.lag.find(x => x.id === S.l), part = K3.selPart >= 0 ? man.p[K3.selPart][6] : '', plat = K3.selPart >= 0 ? man.p[K3.selPart][7] : '';
   const grp = !S.pin && part && part.toLowerCase() !== (S.n || '').toLowerCase() && !(plat && plat === S.lat);
   el.innerHTML = `<div class="meta" style="margin-bottom:6px"><span class="chip"><i class="k3dot" style="background:${y.c}"></i>${esc(y.n)}</span>${S.d ? '<span class="chip" title="Ikke med i skanningen. Tegnet inn etter plasseringen av kar, knokler og strupe i modellen.">Tegnet inn</span>' : ''}</div>
-    <h3 style="margin:0;font-size:19px">${esc(S.n)}</h3>${S.lat ? `<p class="small muted" style="margin:2px 0 0;font-style:italic">${esc(S.lat)}</p>` : ''}
+    ${S.lat ? `<h3 style="margin:0;font-size:19px;font-style:italic">${esc(k3cap(S.lat))}</h3>${S.lat.toLowerCase() !== S.n.toLowerCase() ? `<p class="small muted" style="margin:2px 0 0">${esc(S.n)}</p>` : ''}` : `<h3 style="margin:0;font-size:19px">${esc(S.n)}</h3>`}
     ${grp ? `<p class="small" style="margin:6px 0 0">Valgt del: ${plat ? `<i>${esc(plat)}</i> <span class="muted">(${esc(part)})</span>` : `<i>${esc(part)}</i> <span class="muted">(engelsk navn i datasettet)</span>`}</p>` : ''}
     ${S.t ? `<p style="margin:8px 0 10px">${esc(S.t)}</p>` : '<div style="height:8px"></div>'}
     <div class="actions" style="margin:0">${K3.only === K3.sel ? '<button id="k3all">Vis alt igjen</button>' : '<button id="k3only">Vis bare denne</button>'}<button id="k3focus">Zoom inn</button><button class="link" id="k3x">Lukk</button></div>`;
@@ -2928,7 +2931,7 @@ async function k3open() {
     const hit = new Set(); man.s.forEach((s, i) => { if ((s.n + ' ' + (s.lat || '') + ' ' + (s.t || '')).toLowerCase().includes(q)) hit.add(i); });
     if (hit.size < 8) man.p.forEach(p => { if ((p[6] + ' ' + (p[7] || '')).toLowerCase().includes(q)) hit.add(p[1]); });
     const hits = [...hit].slice(0, 10);
-    r.innerHTML = hits.length ? hits.map(i => `<button class="link" data-s="${i}">${esc(man.s[i].n)}${man.s[i].lat ? ` <i class="k3lat">${esc(man.s[i].lat)}</i>` : ''}</button>`).join('') : '<span class="small muted">Ingen treff</span>';
+    r.innerHTML = hits.length ? hits.map(i => k3name(i, man.s[i])).join('') : '<span class="small muted">Ingen treff</span>';
     r.querySelectorAll('[data-s]').forEach(b => b.onclick = () => k3select(+b.dataset.s, -1, true)); };
   await k3ensure(); k3req();
 }

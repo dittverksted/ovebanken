@@ -451,7 +451,7 @@ body.noclaude [data-act=gen],body.noclaude .ai-btn,body.noclaude #ekGo,body.nocl
   <input id="k3skin" type="range" min="0" max="100" step="5" style="padding:0" aria-label="Hvor mye huden dekker">
   <div class="k3head"><b>Vis</b><span><button class="link" id="k3allOn">Alle</button> · <button class="link" id="k3allOff">Ingen</button></span></div>
   <div id="k3sys"></div>
-  <p class="note">Dra for å rotere, rull eller knip for å zoome, og dra med høyre museknapp, Shift eller to fingre for å flytte. Trykk på en del for å se hva det er. Lagene lastes ned første gang du slår dem på.</p>
+  <p class="note">På mobil: dra med én finger for å flytte, og med to fingre for å rotere. Knip for å zoome. Med mus: dra for å rotere, rull for å zoome, og dra med høyre museknapp eller Shift for å flytte. Trykk på en del for å se hva det er. Lagene lastes ned første gang du slår dem på.</p>
   <p class="small muted" style="margin-top:8px"><span id="k3src"></span> <a href="k3/LISENS.txt" target="_blank" rel="noopener">Kilder og lisenser</a></p>
  </aside><div class="mainc">
   <div id="k3wrap" class="k3wrap"><canvas id="k3c" aria-label="3D-modell av kroppen"></canvas><div id="k3load" class="k3load" hidden></div><div id="k3info" class="card ukcard k3info"></div>
@@ -2867,8 +2867,8 @@ function k3controls(c) {
   c.addEventListener('pointermove', e => {
     const o = pts.get(e.pointerId); if (!o) return; const dx = e.clientX - o.x, dy = e.clientY - o.y; moved += Math.abs(dx) + Math.abs(dy);
     o.x = e.clientX; o.y = e.clientY;
-    if (pts.size === 2) { const p = pinch(); if (last) { K3.dist = Math.max(.15, Math.min(5, K3.dist * last.d / (p.d || 1))); pan(p.x - last.x, p.y - last.y); } last = p; }
-    else if (o.b === 2 || o.sh) pan(dx, dy);
+    if (pts.size === 2) { const p = pinch(); if (last) { K3.dist = Math.max(.15, Math.min(5, K3.dist * last.d / (p.d || 1))); if (o.t) rot(p.x - last.x, p.y - last.y); else pan(p.x - last.x, p.y - last.y); } last = p; }
+    else if (o.b === 2 || o.sh || o.t) pan(dx, dy); // på mobil flytter én finger, to fingre roterer
     else rot(dx, dy);
     k3req();
   });

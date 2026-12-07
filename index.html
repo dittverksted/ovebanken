@@ -88,15 +88,17 @@ nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--blue)}
   <div class="wrap">
     <div class="top">
       <h1 class="brand"><svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f52f0"/><stop offset="1" stop-color="#1a32b0"/></linearGradient></defs><rect width="1024" height="1024" rx="224" fill="url(#lg)"/><rect x="250" y="300" width="460" height="560" rx="56" fill="#fff" opacity=".35" transform="rotate(-10 480 580)"/><rect x="314" y="232" width="460" height="560" rx="56" fill="#fff"/><rect x="378" y="320" width="230" height="30" rx="15" fill="#c9d3ff"/><rect x="378" y="380" width="330" height="30" rx="15" fill="#e3e8ff"/><path d="M430 590 L515 672 L680 490" fill="none" stroke="#1f3fd1" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/></svg>Øvebanken</h1>
-      <span style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center"><span id="store" class="small muted">Kobler til lagring…</span><button id="syncBtn" style="min-height:34px;padding:0 12px;font-size:14px" title="Hent det nyeste fra lagringen: kilder, kort, oppgaver og innstillinger">Synkroniser</button><button id="appBtn" hidden></button></span>
+      <span style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center"><span id="store" class="small muted">Kobler til lagring…</span><button id="appBtn" hidden></button></span>
     </div>
     <nav role="tablist">
-      <button role="tab" data-tab="ov" aria-selected="true">Øv<span class="count" id="nDue">0</span></button>
-      <button role="tab" data-tab="eks" aria-selected="false"><span class="lg">Eksamenstrening</span><span class="sm">Eksamen</span></button>
-      <button role="tab" data-tab="kilder" aria-selected="false">Kilder<span class="count" id="nSrc">0</span></button>
-      <button role="tab" data-tab="spor" aria-selected="false">Spør</button>
-      <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
-      <button role="tab" data-tab="ukr" aria-selected="false" class="uk-tab" title="Eget område med kilder utenfor pensum"><span class="lg">Quizer</span><span class="sm">Quiz</span></button>
+      <button role="tab" data-tab="quiz" class="home-tab uk-tab" aria-selected="true">Quizer</button>
+      <button role="tab" data-tab="kropp" class="home-tab uk-tab" aria-selected="false">3D-kropp</button>
+      <button role="tab" data-tab="ov" class="exam-tab" aria-selected="false">Øv<span class="count" id="nDue">0</span></button>
+      <button role="tab" data-tab="eks" class="exam-tab" aria-selected="false"><span class="lg">Eksamenstrening</span><span class="sm">Eksamen</span></button>
+      <button role="tab" data-tab="kilder" class="exam-tab" aria-selected="false">Kilder<span class="count" id="nSrc">0</span></button>
+      <button role="tab" data-tab="spor" class="exam-tab" aria-selected="false">Spør</button>
+      <button role="tab" data-tab="plan" class="exam-tab" aria-selected="false">Plan</button>
+      <button id="modeBtn" class="modebtn" type="button"><span class="lg">Eksamensøving</span><span class="sm">Eksamen</span> ›</button>
       <button id="moreBtn" class="mobile-only" type="button" aria-pressed="false">Mer ›</button>
     </nav>
   </div>
@@ -180,6 +182,12 @@ nav .uk-tab:hover{background:var(--uk-soft)!important;color:var(--uk)}
 .bgtab input{padding:6px 8px;font-size:15px}.bgtab td:last-child{width:32px}
 .bgbox{border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:12px;padding:10px 14px;margin:12px 0;background:var(--panel)}
 .bgbox summary{cursor:pointer;font-weight:600}.bgbox table{border-collapse:collapse;margin-top:8px;font-size:15px}.bgbox td{padding:3px 18px 3px 0}.bgbox td:last-child{white-space:nowrap}
+body:not(.mode-eks) nav .exam-tab,body:not(.mode-eks) #moreBtn,body.mode-eks nav .home-tab{display:none!important}
+.modebtn{margin-left:auto;align-self:center;border-radius:999px;padding:6px 14px;min-height:36px;font-size:14px;font-weight:600;white-space:nowrap}
+body:not(.mode-eks) .modebtn{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+body:not(.mode-eks) .modebtn:hover{opacity:.88}
+.modebar{display:none}body.mode-eks .modebar{display:flex}
+.uksub{display:none!important}
 .ukgh h3{margin:0;font-size:16px;color:var(--uk-ink)}
 .ukq{display:grid;gap:6px;text-align:left;align-content:start;padding:16px;border:1px solid var(--line);border-top:4px solid var(--uk);border-radius:14px;background:var(--bg);min-height:118px}
 .ukq b{font-size:17px;color:var(--ink)}
@@ -234,7 +242,7 @@ body.in-ukr header{border-bottom-color:var(--uk)}
 .empty{border:1px dashed var(--line);border-radius:16px;padding:32px;text-align:center;color:var(--mute)}
 </style>
 <main class="wrap">
-<section class="view" id="v-ov" role="tabpanel">
+<section class="view" id="v-ov" hidden role="tabpanel">
  <div class="split"><aside class="side">
   <div class="bar">
     <div><label for="ovEmne">Emne</label><select id="ovEmne"></select></div>
@@ -419,7 +427,7 @@ body.noclaude [data-act=gen],body.noclaude .ai-btn,body.noclaude #ekGo,body.nocl
  </div></div>
 </section>
 <section class="view uk" id="v-ukr" role="tabpanel" hidden>
- <div class="ukbanner"><b>Eget område – ikke pensum.</b> Innholdet her bygger på retningslinjer og fagstoff <i>utenfor</i> BSY-321. Quizene viser kilden til hvert svar og er laget for sykepleiernivå. 3D-kroppen bygger på anatomimodellene i BodyParts3D. Ingenting her brukes i kortene, eksamenstreningen, Spør, planen eller statistikken din.</div>
+ <div class="ukbanner"><b>Fagstoff fra andre kilder enn pensum.</b> Quizene viser kilden til hvert svar og er laget for sykepleiernivå, og 3D-kroppen bygger på anatomimodellene i BodyParts3D. Øving på pensumet ditt ligger under <b>Eksamensøving</b>, og den bruker bare kildene du har lagt inn. Ingenting herfra brukes der.</div>
  <div class="uksub" role="tablist"><button role="tab" data-uk="quiz" aria-selected="true">Quizer</button><button role="tab" data-uk="kropp" aria-selected="false">3D-kropp</button></div>
  <div id="ukQuiz">
  <div class="split"><aside class="side">
@@ -591,13 +599,23 @@ function onRemoteChange() { // noe kom fra en annen enhet: oppdater tall og list
 }
 
 /* ---------- tabs ---------- */
+const HOME_TABS = ['quiz', 'kropp'], EXAM_TABS = ['ov', 'eks', 'kilder', 'spor', 'plan'];
+let lastTab = { home: 'quiz', eks: 'ov' };
 function showTab(t) {
+  if (t === 'ukr') t = lastTab.home;
+  const home = HOME_TABS.includes(t), view = home ? 'ukr' : t;
   document.querySelectorAll('nav button[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
-  for (const v of ['ov', 'eks', 'kilder', 'spor', 'plan', 'ukr']) $('#v-' + v).hidden = v !== t;
-  document.body.classList.toggle('in-ukr', t === 'ukr');
+  for (const v of ['ov', 'eks', 'kilder', 'spor', 'plan', 'ukr']) $('#v-' + v).hidden = v !== view;
+  document.body.classList.toggle('in-ukr', home); document.body.classList.toggle('mode-eks', !home);
+  lastTab[home ? 'home' : 'eks'] = t;
+  try { localStorage.setItem('ob-tab', t); } catch {}
+  $('#modeBtn').innerHTML = home ? '<span class="lg">Eksamensøving</span><span class="sm">Eksamen</span> ›' : '‹ <span class="lg">Hovedside</span><span class="sm">Hjem</span>';
+  $('#modeBtn').title = home ? 'Øving på pensum: kort, eksamensoppgaver, kilder, Spør og plan' : 'Tilbake til quizer og 3D-kroppen';
+  if (home) document.querySelector(`[data-uk=${t === 'kropp' ? 'kropp' : 'quiz'}]`)?.click();
   if (t === 'plan') renderPlan();
 }
 document.querySelectorAll('nav button[data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$('#modeBtn').onclick = () => showTab(document.body.classList.contains('mode-eks') ? lastTab.home : lastTab.eks);
 
 /* ---------- nedtrekkslister med mulighet for nytt valg ---------- */
 const NY = '__ny', DEFAULT_GROUPS = ['Forelesninger', 'Introduksjon', 'Pensum', 'Notater', 'Tidligere eksamener'];
@@ -2695,11 +2713,11 @@ function k3init(canvas) {
 }
 async function k3fetchLayer(li) { // henter og pakker ut ett lag
   const L = K3.man.lag[li]; if (!L.f) return;
-  let buf;
-  if ('DecompressionStream' in window) {
-    const r = await fetch('k3/' + L.f[0] + '.gz'); if (!r.ok) throw new Error('Fant ikke modellfilen ' + L.f[0]);
-    buf = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  } else { const r = await fetch('k3/' + L.f[0]); if (!r.ok) throw new Error('Fant ikke modellfilen ' + L.f[0]); buf = await r.arrayBuffer(); }
+  if (!('DecompressionStream' in window)) throw new Error('Nettleseren er for gammel til å vise modellen. Oppdater den og prøv igjen.');
+  const r = await fetch('k3/' + L.f[0]); if (!r.ok) throw new Error('Fant ikke modellfilen ' + L.f[0] + '.');
+  const b64 = (await r.text()).trim(), bin = atob(b64), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const buf = await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const gl = K3.gl, man = K3.man, parts = man.p.map((p, i) => ({ p, i })).filter(x => x.p[0] === li);
   const nv = parts.reduce((a, x) => a + x.p[3], 0), ni = parts.reduce((a, x) => a + x.p[5], 0);
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), idx = new Uint32Array(ni);
@@ -2877,7 +2895,7 @@ document.querySelectorAll('[data-uk]').forEach(b => b.onclick = () => {
   $('#ukQuiz').hidden = v !== 'quiz'; $('#ukKropp').hidden = v !== 'kropp'; try { localStorage.setItem('ob-uksub', v); } catch {}
   if (v === 'kropp') k3open();
 });
-if (lsGet('ob-uksub', 'quiz') === 'kropp') document.querySelector('[data-uk=kropp]').click();
+(() => { let t = 'quiz'; try { t = localStorage.getItem('ob-tab') || (localStorage.getItem('ob-uksub') === 'kropp' ? 'kropp' : 'quiz'); } catch {} showTab([...HOME_TABS, ...EXAM_TABS].includes(t) ? t : 'quiz'); })();
 ukrFill();
 
 /* ---------- oppstart ---------- */
@@ -2891,9 +2909,9 @@ async function prepare() { // etter lasting: kildetyper, rettelser og nye kortse
 let syncing = false, lastSync = Date.now(), baseStore = '';
 async function sync(auto = false) {
   if (syncing || !store) return; syncing = true;
-  const btn = $('#syncBtn'); btn.disabled = true; btn.textContent = 'Synkroniserer…';
+  const btn = $('#syncBtn'); if (btn) { btn.disabled = true; btn.textContent = 'Synkroniserer…'; }
   const keep = cur ? { sid: cur.sid, tid: cur.t.id, start: cur.start, ans: $('#ekAns')?.value } : null;
-  const tab = document.querySelector('nav button[aria-selected=true]')?.dataset.tab || 'ov';
+  const tab = document.querySelector('nav button[aria-selected=true]')?.dataset.tab || 'quiz';
   try {
     await store.flush(); // ikke mist noe du nettopp har gjort
     const fresh = { sources: [], cards: {}, tasks: {}, profiles: {}, fixes: undefined, rebuilds: undefined };
@@ -2910,9 +2928,8 @@ async function sync(auto = false) {
     lastSync = Date.now();
     setStore(`${baseStore} · synkronisert ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')} (${S.sources.length} kilder, ${nc} kort, ${nt} oppgaver)`);
   } catch (e) { if (!auto) setStore(`${baseStore} · kunne ikke synkronisere, prøv igjen`); console.error(e); }
-  finally { syncing = false; btn.disabled = false; btn.textContent = 'Synkroniser'; }
+  finally { syncing = false; if (btn) { btn.disabled = false; btn.textContent = 'Synkroniser'; } }
 }
-$('#syncBtn').onclick = () => sync();
 (() => { // «Mer» på mobil viser kilder, Spør og plan; valget huskes på denne enheten
   const set = on => { document.body.classList.toggle('allfn', on); $('#moreBtn').setAttribute('aria-pressed', on); $('#moreBtn').textContent = on ? '‹ Mindre' : 'Mer ›'; try { localStorage.setItem('ob-allfn', on ? '1' : ''); } catch (e) {} };
   let on = false; try { on = localStorage.getItem('ob-allfn') === '1'; } catch (e) {}
@@ -2951,7 +2968,7 @@ document.addEventListener('visibilitychange', () => { // hent nytt automatisk n�
   await prepare();
   renderAll();
   hookSynk();
-  if (!S.sources.length && IS_CLAUDE) showTab('kilder');
+  if (!S.sources.length && IS_CLAUDE && document.body.classList.contains('mode-eks')) showTab('kilder');
 })();
 }
 </script>

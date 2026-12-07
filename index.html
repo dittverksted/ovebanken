@@ -2757,7 +2757,7 @@ async function k3fetchLayer(li) { // henter og pakker ut ett lag
       let A = [F[1] * r[2] - F[2] * r[1], F[2] * r[0] - F[0] * r[2], F[0] * r[1] - F[1] * r[0]]; const la = Math.hypot(...A); A = A.map(x => x / la);
       P.F = F; P.A = A; P.B = [F[1] * A[2] - F[2] * A[1], F[2] * A[0] - F[0] * A[2], F[0] * A[1] - F[1] * A[0]];
     }
-    if (man.lag[li].id === 'muskler') P.v = .9 + ((i * 2654435761 >>> 0) % 1000) / 1000 * .2; // litt ulik farge, så musklene skilles fra hverandre
+    if (man.lag[li].id === 'muskler') P.v = .94 + ((i * 2654435761 >>> 0) % 1000) / 1000 * .1; // litt ulik farge, så musklene skilles fra hverandre
     K3.parts[i] = P;
     vo += p[3]; io += p[5];
   }

@@ -94,7 +94,7 @@ nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--blue)}
       <button role="tab" data-tab="ov" aria-selected="true">Øv<span class="count" id="nDue">0</span></button>
       <button role="tab" data-tab="eks" aria-selected="false"><span class="lg">Eksamenstrening</span><span class="sm">Eksamen</span></button>
       <button role="tab" data-tab="kilder" aria-selected="false">Kilder<span class="count" id="nSrc">0</span></button>
-      <button role="tab" data-tab="spor" aria-selected="false">Spør pensum</button>
+      <button role="tab" data-tab="spor" aria-selected="false">Spør</button>
       <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
       <button role="tab" data-tab="ukr" aria-selected="false" class="uk-tab" title="Eget område med kilder utenfor pensum"><span class="lg">Quizer</span><span class="sm">Quiz</span></button>
       <button id="moreBtn" class="mobile-only" type="button" aria-pressed="false">Mer ›</button>
@@ -146,6 +146,14 @@ nav .uk-tab:hover{background:var(--uk-soft)!important;color:var(--uk)}
 .ukgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .ukgh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:22px 0 10px}
 .ukgh:first-child{margin-top:0}
+.spmode{display:grid;gap:6px;margin:0 0 14px}
+.spmode label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;margin:0}
+.spmode label:hover{background:var(--panel)}
+.spmode label:has(input:checked){border-color:var(--ink);background:var(--panel)}
+.spmode input{width:18px;height:18px;flex:none;margin:2px 0 0;padding:0;accent-color:var(--ink)}
+.spmode span{display:grid;gap:2px}.spmode small{color:var(--muted);font-size:13px;font-weight:400}
+.outside{color:var(--uk-ink);background:var(--uk-soft);border-radius:4px;padding:0 3px}
+.outnote{border-left:3px solid var(--uk);background:var(--uk-soft);color:var(--uk-ink);border-radius:8px;padding:8px 12px;font-size:14px}
 .ukgh h3{margin:0;font-size:16px;color:var(--uk-ink)}
 .ukq{display:grid;gap:6px;text-align:left;align-content:start;padding:16px;border:1px solid var(--line);border-top:4px solid var(--uk);border-radius:14px;background:var(--bg);min-height:118px}
 .ukq b{font-size:17px;color:var(--ink)}
@@ -370,17 +378,21 @@ body.noclaude [data-act=gen],body.noclaude .ai-btn,body.noclaude #ekGo,body.nocl
 <section class="view" id="v-spor" role="tabpanel" hidden>
  <div class="split"><aside class="side">
   <div class="bar"><div><label for="spEmne">Søk i</label><select id="spEmne"></select></div></div>
+  <div class="spmode" role="radiogroup" aria-label="Hvilke kilder Claude kan bruke">
+   <label><input type="radio" name="spMode" value="mine"><span><b>Bare mine kilder</b><small>Kun pensum du har lagt inn, med sitater</small></span></label>
+   <label><input type="radio" name="spMode" value="alle"><span><b>Alle kilder</b><small>Også Claudes generelle fagkunnskap, tydelig merket</small></span></label>
+  </div>
   <label for="spQ">Spørsmålet ditt</label>
   <textarea id="spQ" style="min-height:140px" placeholder="F.eks. Hvilke tegn på væskeoverskudd skal sykepleieren observere?"></textarea>
   <div class="actions"><button class="pri" id="spGo">Spør<span class="ai">Claude</span></button><button id="spStop" hidden>Stopp</button></div>
-  <p class="note">Claude skriver en kort oppsummering ut fra de mest relevante utdragene i kildene dine. Hver setning vises med sitatene som støtter den, og sitatene er sjekket ordrett mot kildene. Setninger uten sitat merkes.</p>
+  <p class="note" id="spNote"></p>
  </aside><div class="mainc">
   <div class="ph">Svaret med sitater fra kildene vises her.</div>
   <div id="spOut"></div>
  </div></div>
 </section>
 <section class="view uk" id="v-ukr" role="tabpanel" hidden>
- <div class="ukbanner"><b>Eget område – ikke pensum.</b> Quizene her bygger på retningslinjer og fagstoff <i>utenfor</i> BSY-321, og hvert svar viser kilden. De er laget for sykepleiernivå, med vekt på det du observerer og gjør, og noe mer anatomi og fysiologi. Ingenting her brukes i kortene, eksamenstreningen, Spør pensum, planen eller statistikken din.</div>
+ <div class="ukbanner"><b>Eget område – ikke pensum.</b> Quizene her bygger på retningslinjer og fagstoff <i>utenfor</i> BSY-321, og hvert svar viser kilden. De er laget for sykepleiernivå, med vekt på det du observerer og gjør, og noe mer anatomi og fysiologi. Ingenting her brukes i kortene, eksamenstreningen, Spør, planen eller statistikken din.</div>
  <div class="split"><aside class="side">
   <div class="bar">
    <div><label for="ukMode">Hvilke spørsmål</label><select id="ukMode"><option value="alle">Alle</option><option value="nye">Bare de jeg ikke har svart på</option><option value="feil">Bare de jeg svarte feil på sist</option></select></div>
@@ -1713,7 +1725,7 @@ ${sens.map(x => `<sensorveiledning tittel="${x.s.title.replace(/"/g, "'")}">\n${
   finally { $('#ekFb').disabled = false; $('#ekStop2').hidden = true; }
 }
 
-/* ---------- Spør pensum ---------- */
+/* ---------- Spør ---------- */
 const STOP = new Set('hvilke hvilken hvordan hvorfor eller skal kan være blir ikke også etter under mellom over noen andre denne dette disse hvis når'.split(' '));
 function retrieve(question, emne, extra = [], max = 6) {
   const toStems = s => words(s).split(' ').filter(w => w.length > 3 && !STOP.has(w)).map(w => w.length > 6 ? w.slice(0, 6) : w);
@@ -1738,11 +1750,18 @@ async function searchTerms(question, signal) {
   } catch (e) { if (e?.code === 'cancelled') throw e; return []; }
 }
 let spCtl = null;
+const SP_NOTE = {
+  mine: 'Claude svarer bare ut fra de mest relevante utdragene i kildene dine. Hver setning vises med sitatene som støtter den, og sitatene er sjekket ordrett. Setninger uten sitat merkes.',
+  alle: 'Claude svarer fullstendig og bruker også generell fagkunnskap. Setninger som støttes av pensum, vises med sitat. Setninger utenfor pensum er merket med grønt og «utenfor pensum», og bør kontrolleres mot læreboka eller lokale prosedyrer.'
+};
+const spMode = () => document.querySelector('input[name=spMode]:checked')?.value || 'mine';
+setTimeout(() => { const m = lsGet('ob-spmode', 'mine'); document.querySelectorAll('input[name=spMode]').forEach(i => { i.checked = i.value === m; i.onchange = () => { lsSet('ob-spmode', spMode()); $('#spNote').textContent = SP_NOTE[spMode()]; $('#spGo').firstChild.textContent = spMode() === 'alle' ? 'Spør (alle kilder)' : 'Spør'; }; }); $('#spNote').textContent = SP_NOTE[m]; $('#spGo').firstChild.textContent = m === 'alle' ? 'Spør (alle kilder)' : 'Spør'; });
 $('#spStop').onclick = () => spCtl?.abort();
 $('#spGo').onclick = async () => {
   const qn = $('#spQ').value.trim(), out = $('#spOut');
   if (!qn) return;
-  if (!S.sources.length) { out.innerHTML = '<div class="answer muted">Du har ingen kilder ennå.</div>'; return; }
+  const alle = spMode() === 'alle';
+  if (!S.sources.length && !alle) { out.innerHTML = '<div class="answer muted">Du har ingen kilder ennå.</div>'; return; }
   if (!sample) { out.innerHTML = '<div class="answer warn">Claude er ikke tilgjengelig i denne visningen.</div>'; return; }
   spCtl = new AbortController();
   $('#spGo').disabled = true; $('#spStop').hidden = false;
@@ -1750,6 +1769,7 @@ $('#spGo').onclick = async () => {
   let hits;
   try { hits = retrieve(qn, $('#spEmne').value, await searchTerms(qn, spCtl.signal)); }
   catch (e) { out.innerHTML = ''; $('#spGo').disabled = false; $('#spStop').hidden = true; return; }
+  if (alle) return spAlle(qn, hits, out);
   if (!hits.length) { out.innerHTML = '<div class="answer"><p class="ans" style="margin:0">Fant ingenting i kildene dine som passer til spørsmålet.</p></div>'; $('#spGo').disabled = false; $('#spStop').hidden = true; return; }
   const ctx = hits.map((h, i) => `<utdrag id="U${i + 1}" kilde="${h.s.title.replace(/"/g, "'")}">\n${h.t}\n</utdrag>`).join('\n\n');
   const prompt = `En sykepleiestudent stiller et spørsmål. Svar KUN ut fra utdragene under. Ikke bruk egen kunnskap, ikke legg til fakta, tall eller råd som ikke står i utdragene.
@@ -1786,6 +1806,34 @@ ${ctx}`;
   finally { $('#spGo').disabled = false; $('#spStop').hidden = true; }
 };
 
+async function spAlle(qn, hits, out) { // «Alle kilder»: fullt svar, pensum med sitat, resten tydelig merket
+  const ctx = hits.map((h, i) => `<utdrag id="U${i + 1}" kilde="${h.s.title.replace(/"/g, "'")}">\n${h.t}\n</utdrag>`).join('\n\n');
+  const prompt = `En norsk sykepleiestudent (bachelor, 2. år) stiller et spørsmål. Gi et fullstendig og faglig riktig svar på sykepleiernivå. Bruk utdragene fra pensum der de dekker spørsmålet, og bruk ellers din generelle fagkunnskap.
+- Skriv svaret som korte setninger. For hver setning: hvis den støttes av et utdrag, legg ved ordrett sitat (10–40 ord, kopiert nøyaktig) og sett "pensum": true. Hvis den bygger på din egen fagkunnskap, sett "pensum": false og ingen sitater.
+- Ikke finn på kilder, studier, tall eller retningslinjer. Er du usikker på noe, si det i setningen i stedet for å gjette.
+- Legemidler: forklar virkning, observasjon og sykepleierens ansvar, men ikke legeoppgaver som valg av dose. Doser bare hvis de er standard sykepleiekunnskap, og si at lokal prosedyre gjelder.
+- Følg norsk praksis og norske faguttrykk. Skriv på norsk bokmål, kort og presist.${TERM_RULE}
+
+Svar med bare JSON: {"setninger":[{"tekst":"én setning","pensum":true,"sitater":[{"id":"U1","tekst":"ordrett sitat"}]}]}
+
+Spørsmål: ${qn}
+
+${ctx || '(Fant ingen relevante utdrag i pensum.)'}`;
+  out.innerHTML = '<div class="answer muted">Skriver svar…</div>';
+  try {
+    const r = await sample.json(prompt, { signal: spCtl.signal, cache: false });
+    const check = q => { const tekst = String(q?.tekst || ''), h = hits[Number(String(q?.id || '').replace(/\D/g, '')) - 1];
+      return { tekst, src: h && quoteFound(tekst, h.t) ? h.s : hits.find(x => quoteFound(tekst, x.t))?.s }; };
+    const sents = (Array.isArray(r?.setninger) ? r.setninger : []).map(x => { const q = (Array.isArray(x?.sitater) ? x.sitater : []).map(check).filter(q => q.src);
+      return { tekst: tx(String(x?.tekst || '')), q, inn: q.length > 0 }; }).filter(x => x.tekst);
+    if (!sents.length) { out.innerHTML = '<div class="answer warn">Fikk ikke noe svar. Prøv igjen.</div>'; return; }
+    const nIn = sents.filter(x => x.inn).length, nOut = sents.length - nIn;
+    out.innerHTML = `<div class="answer"><p class="ans" style="margin:0 0 12px">${sents.map(x => x.inn ? esc(x.tekst) : `<span class="outside" title="Utenfor pensum">${esc(x.tekst)}</span>`).join(' ')}</p>
+      <p class="small muted" style="margin:0 0 12px">${nIn} setning${nIn === 1 ? '' : 'er'} fra pensum · <span class="outside">${nOut} utenfor pensum</span></p>
+      <div style="display:grid;gap:12px">${sents.map((x, i) => `<div><div class="small" style="margin-bottom:4px"><b>${i + 1}.</b> ${esc(x.tekst)}</div>${x.inn ? x.q.map(q => `<div class="quote">«${esc(q.tekst)}»<cite>${esc(q.src.title)}${q.src.ref ? ', ' + esc(q.src.ref) : ''}</cite></div>`).join('') : '<div class="outnote">Utenfor pensum – fra Claudes generelle fagkunnskap. Kontroller mot læreboka eller lokal prosedyre.</div>'}</div>`).join('')}</div></div>`;
+  } catch (e) { out.innerHTML = `<div class="answer warn">${esc(errText(e))}</div>`; }
+  finally { $('#spGo').disabled = false; $('#spStop').hidden = true; }
+}
 
 /* ---------- vektlegging: kildene i gruppen «Introduksjon» bestemmer hva som er viktig ---------- */
 const introFor = emne => S.sources.filter(s => s.kind === 'intro' && s.emne === emne).sort((a, b) => a.added - b.added);
@@ -2439,7 +2487,7 @@ function hookSynk() { // send endringer automatisk litt etter at de er gjort
 
 /* ---------- Quizer: eget område med kilder utenfor pensum ----------
    Holdes helt atskilt fra pensumdelen: egne spørsmål (med kilde på hvert), egen lagring på enheten,
-   og ingenting herfra brukes i kort, eksamenstrening, Spør pensum, plan eller statistikk. */
+   og ingenting herfra brukes i kort, eksamenstrening, Spør, plan eller statistikk. */
 const UKR = JSON.parse(document.getElementById('ukrBank').textContent);
 (() => { // flytter gamle resultater over til de nye spørsmåls-id-ene (én gang)
   if (localStorage.getItem('ob-ukr-v') === '2') return;
@@ -2563,7 +2611,7 @@ async function sync(auto = false) {
   finally { syncing = false; btn.disabled = false; btn.textContent = 'Synkroniser'; }
 }
 $('#syncBtn').onclick = () => sync();
-(() => { // «Mer» på mobil viser kilder, Spør pensum og plan; valget huskes på denne enheten
+(() => { // «Mer» på mobil viser kilder, Spør og plan; valget huskes på denne enheten
   const set = on => { document.body.classList.toggle('allfn', on); $('#moreBtn').setAttribute('aria-pressed', on); $('#moreBtn').textContent = on ? '‹ Mindre' : 'Mer ›'; try { localStorage.setItem('ob-allfn', on ? '1' : ''); } catch (e) {} };
   let on = false; try { on = localStorage.getItem('ob-allfn') === '1'; } catch (e) {}
   set(on);

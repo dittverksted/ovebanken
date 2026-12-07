@@ -2773,13 +2773,18 @@ function k3pins() { // små kuler for kliniske punkter, bygget i nettleseren
     const si = man.s.length, mn = [9, 9, 9], mx = [-9, -9, -9];
     pn.p.forEach(q => q.forEach((v, k) => { mn[k] = Math.min(mn[k], v); mx[k] = Math.max(mx[k], v); }));
     man.s.push({ l: 'klinikk', n: pn.navn, lat: '', t: pn.txt, c: man.lag[li].c, pin: 1, b: [...mn.map((v, k) => +((v + mx[k]) / 2).toFixed(4)), Math.max(.12, ...mx.map((v, k) => v - mn[k]))] });
+    // punkter som finnes på begge sider vises bare på pasientens høyre side; speilpunktet dukker opp når punktet er valgt
+    const isMir = c => c[0] > .005 && pn.p.some(o => o[0] < -.005 && Math.hypot(o[0] + c[0], o[1] - c[1], o[2] - c[2]) < .07);
+    for (const mir of [false, true]) {
+    const pts = pn.p.filter(c => isMir(c) === mir); if (!pts.length) continue;
     const pi = man.p.length, io0 = idx.length;
-    for (const c of pn.p) {
+    for (const c of pts) {
       const b = pos.length / 3;
       for (let i = 0; i <= ring; i++) for (let j = 0; j <= seg; j++) { const th = Math.PI * i / ring, ph = 2 * Math.PI * j / seg, u = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)]; pos.push(c[0] + u[0] * r, c[1] + u[1] * r, c[2] + u[2] * r); nor.push(...u); }
       for (let i = 0; i < ring; i++) for (let j = 0; j < seg; j++) { const a = b + i * (seg + 1) + j, d = a + seg + 1; idx.push(a, d, a + 1, d, d + 1, a + 1); }
     }
-    man.p.push([li, si, 0, 0, 0, 0, pn.navn]); K3.parts[pi] = { s: si, o: io0, n: idx.length - io0, li };
+    man.p.push([li, si, 0, 0, 0, 0, pn.navn]); K3.parts[pi] = { s: si, o: io0, n: idx.length - io0, li, mir };
+    }
   });
   const L3 = { bp: gl.createBuffer(), bn: gl.createBuffer(), bi: gl.createBuffer() };
   gl.bindBuffer(gl.ARRAY_BUFFER, L3.bp); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
@@ -2811,7 +2816,7 @@ function k3draw() {
   const fs = K3.hp ? Math.max(0, Math.min(1, (1.6 - K3.dist) / 1.1)) : 0; // fiberstriper bare når man er zoomet inn
   const pass = glass => { for (const [li, L] of Object.entries(K3.loaded)) { if ((+li === hud && !solid) !== glass) continue; k3bind(K3.p, L);
     if (+li === hud) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -4); } else gl.disable(gl.POLYGON_OFFSET_FILL); // huden vinner over det som ligger rett under
-    for (const pi of L.parts) { const P = K3.parts[pi]; if (!k3vis(P.s)) continue; const S = man.s[P.s];
+    for (const pi of L.parts) { const P = K3.parts[pi]; if (!k3vis(P.s) || (P.mir && K3.sel !== P.s)) continue; const S = man.s[P.s];
       const rgb = S.rgb || (S.rgb = k3hex(S.c)); gl.uniform3fv(u('C'), P.v ? rgb.map(x => Math.min(1, x * P.v)) : rgb);
       if (P.F) { gl.uniform3fv(u('FT'), P.F); gl.uniform3fv(u('FA'), P.A); gl.uniform3fv(u('FB'), P.B); gl.uniform1f(u('FK'), 1); gl.uniform1f(u('FS'), fs); } else { gl.uniform1f(u('FK'), 0); gl.uniform1f(u('FS'), 0); } gl.uniform1f(u('A'), glass ? K3.alphaSkin : 1);
       gl.uniform1f(u('H'), P.s === K3.sel && (K3.selPart < 0 || P.sd === K3.parts[K3.selPart]?.sd) ? .6 + .3 * Math.sin(t * 4) : 0); gl.drawElements(gl.TRIANGLES, P.n, gl.UNSIGNED_INT, P.o * 4); } } };
@@ -2827,7 +2832,7 @@ function k3pick(x, y) {
   gl.useProgram(K3.pp); gl.uniformMatrix4fv(gl.getUniformLocation(K3.pp, 'M'), false, k3mat());
   const others = Object.entries(K3.loaded).some(([li, L]) => +li !== hud && L.parts.some(pi => k3vis(K3.parts[pi].s)));
   for (const [li, L] of Object.entries(K3.loaded)) { if (+li === hud && K3.alphaSkin < .85 && others && K3.only < 0) continue; k3bind(K3.pp, L);
-    for (const pi of L.parts) { const P = K3.parts[pi]; if (!k3vis(P.s)) continue; const id = pi + 1; gl.uniform3fv(gl.getUniformLocation(K3.pp, 'C'), [(id & 255) / 255, (id >> 8 & 255) / 255, (id >> 16 & 255) / 255]); gl.drawElements(gl.TRIANGLES, P.n, gl.UNSIGNED_INT, P.o * 4); } }
+    for (const pi of L.parts) { const P = K3.parts[pi]; if (!k3vis(P.s) || (P.mir && K3.sel !== P.s)) continue; const id = pi + 1; gl.uniform3fv(gl.getUniformLocation(K3.pp, 'C'), [(id & 255) / 255, (id >> 8 & 255) / 255, (id >> 16 & 255) / 255]); gl.drawElements(gl.TRIANGLES, P.n, gl.UNSIGNED_INT, P.o * 4); } }
   const px = new Uint8Array(4); gl.readPixels(Math.round(x), Math.round(h - y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); k3draw();
   return px[3] ? px[0] + (px[1] << 8) + (px[2] << 16) - 1 : -1;
